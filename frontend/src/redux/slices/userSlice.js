@@ -1,6 +1,7 @@
 import { createSlice } from "@reduxjs/toolkit";
+import { loadUser } from "../../utils/session";
 
-const initialState = {
+const emptyUser = {
     _id: "",
     name: "",
     email : "",
@@ -8,6 +9,10 @@ const initialState = {
     role: "",
     isAuth: false
 }
+
+// Start as logged in if a session was saved on this browser
+const savedUser = loadUser();
+const initialState = savedUser ? { ...emptyUser, ...savedUser, isAuth: true } : emptyUser;
 
 const userSlice = createSlice({
     name: "user",

@@ -1,5 +1,6 @@
 // frontend/src/https/axiosWrapper.js
 import axios from "axios";
+import { clearSession, getToken } from "../utils/session";
 
 const BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
 
@@ -14,7 +15,7 @@ export const axiosWrapper = axios.create({
 // ✅ IMPORTANT: Add token to every request
 axiosWrapper.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem("accessToken");
+    const token = getToken();
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -29,8 +30,8 @@ axiosWrapper.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
-      console.log("401 Unauthorized - clearing token");
-      localStorage.removeItem("accessToken");
+      console.log("401 Unauthorized - clearing session");
+      clearSession();
       // Don't redirect immediately, let the component handle it
     }
     return Promise.reject(error);

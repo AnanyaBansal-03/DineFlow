@@ -3,11 +3,11 @@ import { FaSearch } from "react-icons/fa";
 import { FaUserCircle } from "react-icons/fa";
 import { FaTimes } from "react-icons/fa";
 import logo from "../../assets/images/logo.png";
-import { useDispatch, useSelector } from "react-redux";
+import { useSelector } from "react-redux";
 import { IoLogOut } from "react-icons/io5";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { logout, getOrders, getTables, getMenu } from "../../https";
-import { removeUser } from "../../redux/slices/userSlice";
+import { clearSession } from "../../utils/session";
 import { useNavigate } from "react-router-dom";
 import { MdDashboard } from "react-icons/md";
 import { enqueueSnackbar } from "notistack";
@@ -15,7 +15,6 @@ import NotificationBell from "./NotificationBell"; // ✅ IMPORT NOTIFICATION BE
 
 const Header = () => {
   const userData = useSelector((state) => state.user);
-  const dispatch = useDispatch();
   const navigate = useNavigate();
 
   const [searchTerm, setSearchTerm] = useState("");
@@ -98,12 +97,14 @@ const Header = () => {
 
   const logoutMutation = useMutation({
     mutationFn: () => logout(),
-    onSuccess: () => {
-      dispatch(removeUser());
-      navigate("/auth");
-    },
     onError: (error) => {
       console.log(error);
+    },
+    // Log out on this browser even if the server request fails
+    onSettled: () => {
+      clearSession();
+      // Full reload also drops cached orders, tables, etc. of this user
+      window.location.replace("/landing");
     },
   });
 

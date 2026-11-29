@@ -3,35 +3,40 @@ import { getUserData } from "../https";
 import { useEffect, useState } from "react";
 import { removeUser, setUser } from "../redux/slices/userSlice";
 import { useNavigate, useLocation } from "react-router-dom";
+import { clearSession, getToken, loadUser, saveUser } from "../utils/session";
+
+const publicRoutes = ["/", "/landing", "/auth"];
 
 const useLoadData = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const location = useLocation();
-  const [isLoading, setIsLoading] = useState(true);
+  // Only wait if there is a token but we don't yet know whose it is
+  const [isLoading, setIsLoading] = useState(() => Boolean(getToken()) && !loadUser());
 
   useEffect(() => {
     const fetchUser = async () => {
-      // Public routes where we don't need to fetch user data
-      const publicRoutes = ["/landing", "/auth"];
-      const isPublicRoute = publicRoutes.includes(location.pathname);
-
-      // Skip API call on public routes
-      if (isPublicRoute) {
+      // No token means logged out: nothing to check
+      if (!getToken()) {
+        dispatch(removeUser());
         setIsLoading(false);
         return;
       }
 
       try {
         const { data } = await getUserData();
+        // The user may have logged out while this request was in flight
+        if (!getToken()) return;
         const { _id, name, email, phone, role } = data.data;
+        saveUser(data.data);
         dispatch(setUser({ _id, name, email, phone, role }));
       } catch (error) {
         if (error.response?.status === 401) {
+          clearSession();
           dispatch(removeUser());
 
           // Only redirect if not already on a public route
-          if (!publicRoutes.includes(location.pathname) && location.pathname !== "/") {
+          if (!publicRoutes.includes(location.pathname)) {
             navigate("/auth");
           }
         } else {

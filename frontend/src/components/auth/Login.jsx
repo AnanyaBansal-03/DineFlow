@@ -6,6 +6,8 @@ import { useDispatch } from "react-redux";
 import { setUser } from "../../redux/slices/userSlice";
 import { useNavigate } from "react-router-dom";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
+import { saveToken, saveUser } from "../../utils/session";
+import { getHomeRoute } from "../../utils";
 
 const Login = () => {
   const navigate = useNavigate();
@@ -40,7 +42,8 @@ const Login = () => {
       
       // ✅ Save token to localStorage
       if (token) {
-        localStorage.setItem("accessToken", token);
+        saveToken(token);
+        saveUser(userData);
         console.log("Token saved to localStorage");
       } else {
         console.warn("No token received from server!");
@@ -50,16 +53,7 @@ const Login = () => {
       enqueueSnackbar(`Welcome ${userData.name}! 🎉`, { variant: "success" });
       
       // Role-based redirect
-      const role = userData.role;
-      if (role === "Kitchen") {
-        navigate("/kitchen");
-      } else if (role === "Admin") {
-        navigate("/home");
-      } else if (role === "Waiter") {
-        navigate("/waiter");
-      } else {
-        navigate("/home");
-      }
+      navigate(getHomeRoute(userData.role));
     },
     onError: (error) => {
       console.error("Login error:", error.response?.data);

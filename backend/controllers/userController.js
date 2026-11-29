@@ -78,7 +78,7 @@ const login = async (req, res, next) => {
         const accessToken = jwt.sign(
             { _id: user._id },
             config.accessTokenSecret,
-            { expiresIn: "1d" }
+            { expiresIn: "30d" }
         );
 
         // Set cookie (for same-domain)

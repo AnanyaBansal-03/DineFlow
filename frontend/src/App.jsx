@@ -17,6 +17,7 @@ import {
 import More from "./pages/More";
 import Header from "./components/shared/Header";
 import { useSelector } from "react-redux";
+import { getHomeRoute } from "./utils";
 import useLoadData from "./hooks/useLoadData";
 import FullScreenLoader from "./components/shared/FullScreenLoader";
 import OrderDetails from "./pages/OrderDetails";
@@ -32,7 +33,7 @@ function Layout() {
   const { isAuth, role } = useSelector((state) => state.user);
 
   // Public routes that don't need authentication
-  const publicRoutes = ["/landing", "/auth"];
+  const publicRoutes = ["/", "/landing", "/auth"];
   const isPublicRoute = publicRoutes.includes(location.pathname);
 
   // Only show loader on protected routes when loading
@@ -41,25 +42,13 @@ function Layout() {
   // Hide header on public routes
   const hideHeader = publicRoutes.includes(location.pathname);
 
-  // Helper to get default redirect based on role
-  const getDefaultRedirect = () => {
-    if (role === "Kitchen") return "/kitchen";
-    if (role === "Waiter") return "/waiter";
-    return "/home";
-  };
-
   return (
     <div className="min-h-screen w-full bg-[#121212] overflow-x-hidden">
       {!hideHeader && <Header />}
 
       <Routes>
-        {/* Root Route */}
-        <Route
-          path="/"
-          element={
-            isAuth ? <Navigate to={getDefaultRedirect()} /> : <Navigate to="/landing" />
-          }
-        />
+        {/* Root Route: everyone starts on the landing page */}
+        <Route path="/" element={<Navigate to="/landing" replace />} />
 
         {/* Landing Page */}
         <Route path="/landing" element={<LandingPage />} />
@@ -67,7 +56,7 @@ function Layout() {
         {/* Auth */}
         <Route
           path="/auth"
-          element={isAuth ? <Navigate to={getDefaultRedirect()} /> : <Auth />}
+          element={isAuth ? <Navigate to={getHomeRoute(role)} replace /> : <Auth />}
         />
 
         <Route

@@ -1,5 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
+import { useSelector } from "react-redux";
+import { getAvatarName, getHomeRoute } from "../utils";
 
 // ── Inline styles as JS objects ──────────────────────────────────────────────
 const GOLD = "#FFC107";
@@ -95,6 +97,7 @@ function useReveal() {
 
 function Navbar({ scrolled }) {
   const navigate = useNavigate();
+  const { isAuth, name, role } = useSelector((state) => state.user);
 
   const handleNavigation = (path) => {
     navigate(path);
@@ -139,28 +142,54 @@ function Navbar({ scrolled }) {
         ))}
       </ul>
 
-      <div style={{ display: "flex", gap: 12 }}>
-        <div 
-          onClick={() => handleNavigation("/auth")} 
-          className="btn-outline-gold" 
-          style={{ padding: "9px 22px", borderRadius: 8, fontSize: ".88rem", textDecoration: "none", cursor: "pointer" }}
-        >
-          Sign In
+      {isAuth ? (
+        <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+          <button
+            type="button"
+            onClick={() => handleNavigation(getHomeRoute(role))}
+            className="btn-gold"
+            style={{ padding: "9px 22px", borderRadius: 8, fontSize: ".88rem", fontFamily: "inherit", cursor: "pointer" }}
+          >
+            Dashboard
+          </button>
+          <div
+            title={`Logged in as ${name} (${role})`}
+            aria-label={`Logged in as ${name}`}
+            style={{
+              width: 40, height: 40, borderRadius: "50%", flexShrink: 0,
+              display: "flex", alignItems: "center", justifyContent: "center",
+              background: "rgba(255,193,7,.12)", border: `2px solid ${GOLD}`,
+              color: GOLD, fontWeight: 700, fontSize: ".9rem", userSelect: "none",
+            }}
+          >
+            {getAvatarName(name)}
+          </div>
         </div>
-        <div 
-          onClick={() => handleNavigation("/auth")} 
-          className="btn-gold" 
-          style={{ padding: "9px 22px", borderRadius: 8, fontSize: ".88rem", textDecoration: "none", cursor: "pointer" }}
-        >
-          Get Started Free
+      ) : (
+        <div style={{ display: "flex", gap: 12 }}>
+          <div 
+            onClick={() => handleNavigation("/auth")} 
+            className="btn-outline-gold" 
+            style={{ padding: "9px 22px", borderRadius: 8, fontSize: ".88rem", textDecoration: "none", cursor: "pointer" }}
+          >
+            Sign In
+          </div>
+          <div 
+            onClick={() => handleNavigation("/auth")} 
+            className="btn-gold" 
+            style={{ padding: "9px 22px", borderRadius: 8, fontSize: ".88rem", textDecoration: "none", cursor: "pointer" }}
+          >
+            Get Started Free
+          </div>
         </div>
-      </div>
+      )}
     </nav>
   );
 }
 
 function HeroSection() {
   const navigate = useNavigate();
+  const { isAuth, role } = useSelector((state) => state.user);
 
   return (
     <section style={{
@@ -220,11 +249,11 @@ function HeroSection() {
 
         <div className="fade-up-4" style={{ marginBottom: 52 }}>
           <div 
-            onClick={() => navigate("/auth")} 
+            onClick={() => navigate(isAuth ? getHomeRoute(role) : "/auth")} 
             className="btn-gold" 
             style={{ padding: "13px 42px", borderRadius: 10, fontSize: ".95rem", textDecoration: "none", cursor: "pointer", display: "inline-block" }}
           >
-            Get Started
+            {isAuth ? "Go to Dashboard" : "Get Started"}
           </div>
         </div>
 

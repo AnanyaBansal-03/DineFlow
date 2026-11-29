@@ -11,15 +11,14 @@ import {
   FaChevronRight,
 } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
-import { useDispatch, useSelector } from "react-redux";
+import { useSelector } from "react-redux";
 import { useMutation } from "@tanstack/react-query";
 import { logout } from "../https";
-import { removeUser } from "../redux/slices/userSlice";
-import { enqueueSnackbar } from "notistack";
+import { clearSession } from "../utils/session";
+import { getAvatarName } from "../utils";
 
 const More = () => {
   const navigate = useNavigate();
-  const dispatch = useDispatch();
   const userData = useSelector((state) => state.user);
 
   useEffect(() => {
@@ -28,22 +27,15 @@ const More = () => {
 
   const logoutMutation = useMutation({
     mutationFn: () => logout(),
-    onSuccess: () => {
-      dispatch(removeUser());
-      enqueueSnackbar("Logged out successfully", { variant: "success" });
-      navigate("/auth");
-    },
-    onError: () => {
-      enqueueSnackbar("Logout failed", { variant: "error" });
+    // Log out on this browser even if the server request fails
+    onSettled: () => {
+      clearSession();
+      // Full reload also drops cached orders, tables, etc. of this user
+      window.location.replace("/landing");
     },
   });
 
-  const initials = (userData.name || "U")
-    .split(" ")
-    .map((w) => w[0])
-    .join("")
-    .toUpperCase()
-    .slice(0, 2);
+  const initials = getAvatarName(userData.name || "User");
 
   const groups = [
     {

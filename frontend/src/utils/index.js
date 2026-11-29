@@ -19,9 +19,18 @@ export const getBgColor = () => {
 export const getAvatarName = (name) => {
   if(!name) return "";
 
-  return name.split(" ").map(word => word[0]).join("").toUpperCase();
-
+  // First letter of the first and last word: "Ananya Bansal" -> "AB"
+  const words = name.trim().split(/\s+/);
+  const picked = words.length > 1 ? [words[0], words[words.length - 1]] : words;
+  return picked.map(word => word.charAt(0)).join("").toUpperCase();
 }
+
+// The page each role lands on after logging in
+export const getHomeRoute = (role) => {
+  if (role === "Kitchen") return "/kitchen";
+  if (role === "Waiter") return "/waiter";
+  return "/home";
+};
 
 export const formatDate = (date) => {
   const months = [

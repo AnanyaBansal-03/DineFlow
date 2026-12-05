@@ -1,12 +1,12 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
-import { FaSearch } from "react-icons/fa";
+import { FaSearch, FaUsers } from "react-icons/fa";
 import { FaUserCircle } from "react-icons/fa";
 import { FaTimes } from "react-icons/fa";
 import logo from "../../assets/images/logo.png";
 import { useSelector } from "react-redux";
 import { IoLogOut } from "react-icons/io5";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { logout, getOrders, getTables, getMenu } from "../../https";
+import { logout, getOrders, getTables, getMenu, getStaff } from "../../https";
 import { clearSession } from "../../utils/session";
 import { useNavigate } from "react-router-dom";
 import { MdDashboard } from "react-icons/md";
@@ -44,6 +44,15 @@ const Header = () => {
     queryFn: getMenu,
     staleTime: 30000,
   });
+
+  // Admins see how many people are waiting for approval
+  const { data: staffData } = useQuery({
+    queryKey: ["staff"],
+    queryFn: getStaff,
+    enabled: userData.role === "Admin",
+    refetchInterval: 30000,
+  });
+  const waitingCount = (staffData?.data?.data || []).filter((u) => u.status === "Pending").length;
 
   const orders = useMemo(() => ordersData?.data?.data || [], [ordersData]);
   const tables = useMemo(() => tablesData?.data?.data || [], [tablesData]);
@@ -276,6 +285,22 @@ const Header = () => {
         >
           <FaSearch className="text-gray-400 text-lg" />
         </button>
+
+        {/* Admin Staff Button */}
+        {userData.role === "Admin" && (
+          <button
+            onClick={() => navigate("/staff")}
+            className="relative bg-[#262626] hover:bg-[#2f2f2f] rounded-full p-2 transition"
+            title={waitingCount ? `Staff (${waitingCount} waiting for approval)` : "Staff"}
+          >
+            <FaUsers className="text-gray-300 text-lg" />
+            {waitingCount > 0 && (
+              <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] rounded-full min-w-[16px] h-4 px-1 flex items-center justify-center">
+                {waitingCount}
+              </span>
+            )}
+          </button>
+        )}
 
         {/* Admin Dashboard Button */}
         {userData.role === "Admin" && (

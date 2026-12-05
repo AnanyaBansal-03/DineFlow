@@ -6,6 +6,7 @@ const globalErrorHandler = (err, req, res, next) => {
     return res.status(statusCode).json({
         status: statusCode,
         message: err.message,
+        code: err.code && typeof err.code === "string" ? err.code : undefined,
         errorStack: config.nodeEnv === "development" ? err.stack : ""
     })
 }

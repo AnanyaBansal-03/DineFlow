@@ -1,4 +1,5 @@
 import React, { useEffect } from "react";
+import { FaUsers } from "react-icons/fa";
 import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom"; // Add this import
 import BottomNav from "../components/shared/BottomNav";
@@ -97,8 +98,17 @@ const Home = () => {
               </p>
             </div>
             
-            {/* Dashboard Button - Only visible for Admin users */}
+            {/* Staff and Dashboard buttons - Only visible for Admin users */}
             {userData.role === "Admin" && (
+              <div className="flex items-center gap-3">
+              <button
+                onClick={() => navigate("/staff")}
+                className="flex items-center gap-2 bg-[#262626] hover:bg-[#2f2f2f] text-black px-4 py-2 rounded-lg border border-gray-700 transition"
+                title="Approve and manage staff"
+              >
+                <FaUsers className="text-xl text-yellow-400" />
+                <span className="text-sm font-medium">Staff</span>
+              </button>
               <button
                 onClick={() => navigate("/dashboard")}
                 className="flex items-center gap-2 bg-[#262626] hover:bg-[#2f2f2f] text-black px-4 py-2 rounded-lg border border-gray-700 transition"
@@ -107,6 +117,7 @@ const Home = () => {
                 <MdDashboard className="text-xl text-yellow-400" />
                 <span className="text-sm font-medium">Dashboard</span>
               </button>
+              </div>
             )}
           </div>
 

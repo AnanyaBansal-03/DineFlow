@@ -38,6 +38,12 @@ const userSchema = new mongoose.Schema({
         required: true,
         validate: {
             validator: function (v) {
+                // Only check the format when a password is being set or changed.
+                // A saved password is a bcrypt hash and must not be checked again,
+                // otherwise approving, disabling or changing the role of a user fails.
+                if (this && typeof this.isModified === "function" && !this.isNew && !this.isModified("password")) {
+                    return true;
+                }
                 const passwordRegex =
                 /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
                 return passwordRegex.test(v);
@@ -47,14 +53,38 @@ const userSchema = new mongoose.Schema({
         }
     },
 
+    // Role given by an Admin. Empty until the account is approved.
     role: {
         type: String,
-        required: true,
         enum: {
             values: ['Waiter', 'Kitchen', 'Admin'],
             message: '{VALUE} is not a valid role'
-        }
-    }
+        },
+        default: null
+    },
+
+    // Role the person asked for at signup (Admin can never be requested)
+    requestedRole: {
+        type: String,
+        enum: {
+            values: ['Waiter', 'Kitchen'],
+            message: '{VALUE} cannot be requested at signup'
+        },
+        default: null
+    },
+
+    // Pending  = signed up, waiting for an Admin
+    // Active   = approved, can use the app
+    // Disabled = blocked by an Admin
+    // Accounts created before approvals existed have no status and count as Active.
+    status: {
+        type: String,
+        enum: ['Pending', 'Active', 'Disabled'],
+        default: 'Active'
+    },
+
+    approvedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+    approvedAt: { type: Date, default: null }
 }, { timestamps : true });
 
 

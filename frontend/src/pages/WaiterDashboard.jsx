@@ -1,39 +1,164 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { getOrders, getTables, updateOrderStatus } from "../https";
+import { useQuery } from "@tanstack/react-query";
 import { enqueueSnackbar } from "notistack";
-import { 
-  FaPlus, 
-  FaUtensils, 
-  FaTable, 
-  FaMoneyBillWave,
-  FaClock,
-  FaCheckCircle,
-  FaSpinner,
-  FaEye,
-  FaQrcode
-} from "react-icons/fa";
+import { FaPlus, FaBell, FaFire, FaMoneyBillWave, FaEye, FaClock, FaUsers } from "react-icons/fa";
+import { MdTableRestaurant } from "react-icons/md";
+import { getOrders, getTables } from "../https";
 import BottomNav from "../components/shared/BottomNav";
+import StatCard from "../components/shared/StatCard";
+import useNow from "../hooks/useNow";
+import useLiveOrders from "../hooks/useLiveOrders";
+import { formatWait, isToday, minutesSince, shortId } from "../utils/time";
+
+// Colours are set inline on buttons: the project's index.css styles every <button>.
+const YELLOW_BTN = { background: "#facc15", color: "#000" };
+const GREEN_BTN = { background: "#16a34a", color: "#fff" };
+const DARK_BTN = { background: "#333333", color: "#fff" };
+
+const getGreeting = () => {
+  const hour = new Date().getHours();
+  if (hour < 12) return "Good morning";
+  if (hour < 17) return "Good afternoon";
+  return "Good evening";
+};
+
+const STATUS = {
+  Pending: { label: "New", badge: "bg-yellow-500/10 text-yellow-400", bar: "bg-yellow-400" },
+  "In Progress": { label: "Cooking", badge: "bg-orange-500/10 text-orange-400", bar: "bg-orange-400" },
+  Ready: { label: "Ready to serve", badge: "bg-green-500/10 text-green-400", bar: "bg-green-500" },
+  Completed: { label: "Completed", badge: "bg-gray-500/10 text-gray-400", bar: "bg-gray-600" },
+};
+
+const OrderRow = ({ order, now, onOpen }) => {
+  const status = STATUS[order.orderStatus] || STATUS.Completed;
+  const items = order.items || [];
+  const preview = items.slice(0, 3).map((i) => `${i.quantity}× ${i.name}`).join(", ");
+  const more = items.length - 3;
+  const mins = minutesSince(order.createdAt, now);
+  const isReady = order.orderStatus === "Ready";
+  const isDone = order.orderStatus === "Completed";
+
+  return (
+    <div className="bg-[#262626] rounded-xl border border-gray-700 hover:border-gray-600 transition overflow-hidden flex">
+      <div className={`w-1.5 flex-shrink-0 ${status.bar}`} />
+      <div className="flex-1 p-4 min-w-0">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-white font-bold">#{shortId(order._id)}</span>
+              <span className={`text-xs px-2 py-0.5 rounded-full ${status.badge}`}>{status.label}</span>
+            </div>
+            <p className="text-gray-400 text-sm mt-1 flex items-center gap-2 flex-wrap">
+              <span className="inline-flex items-center gap-1 text-white">
+                <MdTableRestaurant className="text-yellow-400" /> Table {order.table?.tableNo ?? "—"}
+              </span>
+              <span className="text-gray-600">·</span>
+              <span className="truncate">{order.customerDetails?.name || "Guest"}</span>
+              {order.customerDetails?.guests ? (
+                <>
+                  <span className="text-gray-600">·</span>
+                  <span>{order.customerDetails.guests} guests</span>
+                </>
+              ) : null}
+            </p>
+          </div>
+          {!isDone && (
+            <span className="text-xs text-gray-400 flex items-center gap-1 flex-shrink-0">
+              <FaClock size={10} /> {formatWait(mins)}
+            </span>
+          )}
+        </div>
+
+        {preview && (
+          <p className="text-gray-400 text-sm mt-2 truncate">
+            {preview}
+            {more > 0 ? ` +${more} more` : ""}
+          </p>
+        )}
+
+        <div className="flex items-center justify-between gap-3 mt-3">
+          <p className="text-yellow-400 font-semibold">₹{(order.bills?.totalWithTax || 0).toFixed(2)}</p>
+          <div className="flex gap-2">
+            <button
+              onClick={() => onOpen(order._id)}
+              style={DARK_BTN}
+              className="px-3 py-1.5 rounded-lg text-sm font-medium flex items-center gap-1.5"
+            >
+              <FaEye size={12} /> View
+            </button>
+            {isReady && (
+              <button
+                onClick={() => onOpen(order._id)}
+                style={GREEN_BTN}
+                className="px-3 py-1.5 rounded-lg text-sm font-medium flex items-center gap-1.5"
+              >
+                <FaMoneyBillWave size={12} /> Serve &amp; bill
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const TableTile = ({ table, onOpenOrder, onOpenTables }) => {
+  const order = table.currentOrder && typeof table.currentOrder === "object" ? table.currentOrder : null;
+  const occupied = Boolean(table.currentOrder) || table.status === "Booked";
+  const orderStatus = order ? STATUS[order.orderStatus] : null;
+
+  const open = () => (order?._id ? onOpenOrder(order._id) : onOpenTables());
+
+  return (
+    <div
+      role="button"
+      tabIndex={0}
+      onClick={open}
+      onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && open()}
+      className={`rounded-xl border p-3 cursor-pointer transition select-none ${
+        occupied
+          ? "bg-orange-500/5 border-orange-500/30 hover:border-orange-400/60"
+          : "bg-green-500/5 border-green-500/20 hover:border-green-400/50"
+      }`}
+    >
+      <div className="flex items-center justify-between">
+        <span className="text-white text-xl font-bold">{table.tableNo}</span>
+        <span className={`w-2.5 h-2.5 rounded-full ${occupied ? "bg-orange-400" : "bg-green-500"}`} />
+      </div>
+      <p className="text-gray-500 text-xs mt-1 flex items-center gap-1">
+        <FaUsers size={10} /> {table.seats} seats
+      </p>
+      <p className={`text-xs mt-1 truncate ${occupied ? "text-orange-300" : "text-green-400"}`}>
+        {occupied ? order?.customerDetails?.name || "Occupied" : "Free"}
+      </p>
+      {orderStatus && <p className="text-[11px] text-gray-500 mt-0.5 truncate">{orderStatus.label}</p>}
+    </div>
+  );
+};
 
 const WaiterDashboard = () => {
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const userData = useSelector((state) => state.user);
+  const now = useNow();
+  const [chosenTab, setChosenTab] = useState(null);
 
   useEffect(() => {
     document.title = "DineFlow | Waiter Dashboard";
   }, []);
 
-  // Fetch orders
-  const { data: ordersData } = useQuery({
+  // Tell the waiter the moment the kitchen finishes an order
+  useLiveOrders({
+    onOrderReady: (order) =>
+      enqueueSnackbar(`Order #${shortId(order._id)} is ready to serve`, { variant: "success" }),
+  });
+
+  const { data: ordersData, isLoading: ordersLoading } = useQuery({
     queryKey: ["orders"],
     queryFn: getOrders,
     refetchInterval: 10000,
   });
-
-  // Fetch tables
   const { data: tablesData } = useQuery({
     queryKey: ["tables"],
     queryFn: getTables,
@@ -41,234 +166,168 @@ const WaiterDashboard = () => {
   });
 
   const orders = ordersData?.data?.data || [];
-  const tables = tablesData?.data?.data || [];
+  const tables = [...(tablesData?.data?.data || [])].sort((a, b) => a.tableNo - b.tableNo);
 
-  // Update order status
-  const updateStatusMutation = useMutation({
-    mutationFn: updateOrderStatus,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["orders"] });
-      enqueueSnackbar("Order status updated!", { variant: "success" });
-    },
-  });
+  const byAge = (a, b) => new Date(a.createdAt) - new Date(b.createdAt);
+  const ready = orders.filter((o) => o.orderStatus === "Ready").sort(byAge);
+  const inKitchen = orders
+    .filter((o) => o.orderStatus === "Pending" || o.orderStatus === "In Progress")
+    .sort(byAge);
+  const completedToday = orders
+    .filter((o) => o.orderStatus === "Completed" && isToday(o.updatedAt || o.createdAt, now))
+    .sort((a, b) => new Date(b.updatedAt || b.createdAt) - new Date(a.updatedAt || a.createdAt));
 
-  // Filter orders
-  const activeOrders = orders.filter(o => 
-    o.orderStatus === "Pending" || 
-    o.orderStatus === "In Progress" || 
-    o.orderStatus === "Ready"
-  );
+  const occupiedCount = tables.filter((t) => t.currentOrder || t.status === "Booked").length;
+  const salesToday = completedToday.reduce((sum, o) => sum + (o.bills?.totalWithTax || 0), 0);
+  const newCount = inKitchen.filter((o) => o.orderStatus === "Pending").length;
 
-  const completedOrders = orders.filter(o => o.orderStatus === "Completed");
+  // Open on the tab that needs attention first
+  const tab = chosenTab ?? (ready.length ? "ready" : inKitchen.length ? "kitchen" : "ready");
 
-  // Table stats
-  const availableTables = tables.filter(t => !t?.currentOrder).length;
-  const occupiedTables = tables.filter(t => t?.currentOrder).length;
-  const newOrdersCount = orders.filter(o => o.orderStatus === "Pending").length;
+  const TABS = [
+    { key: "ready", label: "Ready to serve", list: ready, empty: ["Nothing is waiting to be served", "Orders appear here the moment the kitchen marks them ready."] },
+    { key: "kitchen", label: "In kitchen", list: inKitchen, empty: ["The kitchen is clear", "Create an order and it will show up here."] },
+    { key: "done", label: "Completed today", list: completedToday, empty: ["No completed orders yet today", "Settled bills will be listed here."] },
+  ];
+  const active = TABS.find((t) => t.key === tab);
 
-  // Handlers
-  const handleTakeOrder = () => {
-    navigate("/tables");
-  };
-
-  const handleViewOrder = (orderId) => {
-    navigate(`/orders/${orderId}`);
-  };
-
-  const handleProcessBill = (orderId) => {
-    navigate(`/orders/${orderId}`);
-  };
-
-  const getStatusConfig = (status) => {
-    switch(status) {
-      case "Pending":
-        return { color: "yellow", icon: <FaSpinner size={12} />, bg: "bg-yellow-500/20", text: "text-yellow-500", label: "Pending" };
-      case "In Progress":
-        return { color: "blue", icon: <FaClock size={12} />, bg: "bg-blue-500/20", text: "text-blue-500", label: "Cooking" };
-      case "Ready":
-        return { color: "green", icon: <FaCheckCircle size={12} />, bg: "bg-green-500/20", text: "text-green-500", label: "Ready to Serve" };
-      default:
-        return { color: "gray", icon: null, bg: "bg-gray-500/20", text: "text-gray-400", label: status };
-    }
-  };
+  const openOrder = (id) => navigate(`/orders/${id}`);
 
   return (
-    <div className="min-h-screen bg-[#121212] pb-20">
-      {/* Header */}
-      <div className="bg-gradient-to-r from-yellow-500 to-orange-600 px-6 py-5">
-        <div className="flex items-center justify-between">
+    <div className="min-h-screen bg-[#121212] pb-24">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-10 w-full">
+        {/* Title row */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
           <div>
-            <h1 className="text-2xl font-bold text-white">Waiter Dashboard</h1>
-            <p className="text-yellow-100 text-sm mt-1">
-              Welcome back, {userData.name || "Waiter"}! 👋
+            <h1 className="text-xl font-bold text-white">
+              <span className="text-yellow-400">Waiter</span> Dashboard
+            </h1>
+            <p className="text-gray-400 mt-2">
+              {getGreeting()}, {(userData.name || "there").split(" ")[0]}. Here is what needs you right now.
             </p>
           </div>
-          <div className="bg-white/20 rounded-full p-3">
-            <FaUtensils className="text-white text-2xl" />
-          </div>
-        </div>
-      </div>
-
-      {/* Active Tables Section */}
-      <div className="px-4 mt-6">
-        <h2 className="text-white font-semibold text-lg mb-3 flex items-center gap-2">
-          <FaTable className="text-yellow-400" /> Active Tables
-        </h2>
-        <div className="grid grid-cols-2 gap-4">
-          <div className="bg-[#1E1E1E] rounded-xl p-4 border border-gray-800">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-gray-400 text-xs">Occupied Tables</p>
-                <p className="text-2xl font-bold text-white">{occupiedTables}</p>
-              </div>
-              <div className="w-10 h-10 bg-orange-500/20 rounded-full flex items-center justify-center">
-                <FaTable className="text-orange-500 text-lg" />
-              </div>
-            </div>
-          </div>
-          <div className="bg-[#1E1E1E] rounded-xl p-4 border border-gray-800">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-gray-400 text-xs">Available Tables</p>
-                <p className="text-2xl font-bold text-white">{availableTables}</p>
-              </div>
-              <div className="w-10 h-10 bg-green-500/20 rounded-full flex items-center justify-center">
-                <FaTable className="text-green-500 text-lg" />
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Create New Order Button */}
-      <div className="px-4 mt-6">
-        <button
-          onClick={handleTakeOrder}
-          className="w-full bg-yellow-400 text-black py-4 rounded-xl font-bold text-lg flex items-center justify-center gap-2 shadow-lg shadow-yellow-500/30 transition hover:bg-yellow-300"
-        >
-          <FaPlus size={20} />
-          Create New Order
-        </button>
-      </div>
-
-      {/* Current Orders Section */}
-      <div className="px-4 mt-6">
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="text-white font-semibold text-lg flex items-center gap-2">
-            <FaClock className="text-yellow-400" /> Current Orders
-          </h2>
-          {newOrdersCount > 0 && (
-            <span className="bg-red-500 text-white text-xs px-2 py-1 rounded-full animate-pulse">
-              {newOrdersCount} New
-            </span>
-          )}
+          <button
+            onClick={() => navigate("/tables")}
+            style={YELLOW_BTN}
+            className="px-6 py-3 rounded-xl text-sm font-bold flex items-center justify-center gap-2 shadow-lg shadow-yellow-400/20"
+          >
+            <FaPlus size={13} /> New order
+          </button>
         </div>
 
-        {activeOrders.length === 0 ? (
-          <div className="bg-[#1E1E1E] rounded-xl p-8 text-center border border-gray-800">
-            <p className="text-gray-500">No active orders</p>
-            <p className="text-gray-600 text-sm mt-1">Tap "Create New Order" to start</p>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {activeOrders.map((order) => {
-              const statusConfig = getStatusConfig(order.orderStatus);
-              return (
-                <div
-                  key={order._id}
-                  className={`bg-[#1E1E1E] rounded-xl p-4 border ${
-                    order.orderStatus === "Pending" ? "border-yellow-500/30" :
-                    order.orderStatus === "Ready" ? "border-green-500/30" :
-                    "border-gray-700"
-                  } transition hover:border-yellow-400/50`}
+        {/* Stats */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-8">
+          <StatCard
+            label="Ready to serve"
+            value={ready.length}
+            sub={ready.length ? "Take them to the table" : "All served"}
+            icon={FaBell}
+            tone="green"
+            pulse={ready.length > 0}
+          />
+          <StatCard
+            label="In kitchen"
+            value={inKitchen.length}
+            sub={`${newCount} new · ${inKitchen.length - newCount} cooking`}
+            icon={FaFire}
+            tone="orange"
+          />
+          <StatCard
+            label="Tables in use"
+            value={`${occupiedCount}/${tables.length}`}
+            sub={`${tables.length - occupiedCount} free`}
+            icon={MdTableRestaurant}
+            tone="blue"
+          />
+          <StatCard
+            label="Sales today"
+            value={`₹${salesToday.toFixed(0)}`}
+            sub={`${completedToday.length} ${completedToday.length === 1 ? "bill" : "bills"} settled`}
+            icon={FaMoneyBillWave}
+            tone="yellow"
+          />
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Orders */}
+          <div className="lg:col-span-2 bg-[#1E1E1E] rounded-xl border border-gray-800 p-4 sm:p-6">
+            <div className="flex gap-2 overflow-x-auto pb-1 mb-5">
+              {TABS.map((t) => (
+                <button
+                  key={t.key}
+                  onClick={() => setChosenTab(t.key)}
+                  style={
+                    tab === t.key
+                      ? { background: "#facc15", color: "#000" }
+                      : { background: "#262626", color: "#d1d5db" }
+                  }
+                  className="px-4 py-2.5 rounded-xl text-sm font-medium whitespace-nowrap"
                 >
-                  <div className="flex justify-between items-start mb-3">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className={`w-2 h-2 rounded-full ${
-                          order.orderStatus === "Pending" ? "bg-yellow-500 animate-pulse" :
-                          order.orderStatus === "In Progress" ? "bg-blue-500" :
-                          "bg-green-500"
-                        }`} />
-                        <p className="text-white font-semibold">
-                          Order #{order._id.slice(-6)}
-                        </p>
-                      </div>
-                      <p className="text-gray-400 text-sm mt-1">
-                        Table {order.table?.tableNo} • {order.customerDetails?.name}
-                      </p>
-                      <div className="flex items-center gap-2 mt-1">
-                        <p className="text-gray-500 text-xs">
-                          {order.items?.length} items
-                        </p>
-                        <span className="text-gray-600 text-xs">•</span>
-                        <p className="text-yellow-400 text-sm font-semibold">
-                          ₹{order.bills?.totalWithTax?.toFixed(2)}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      <span className={`text-xs px-2 py-1 rounded-full ${statusConfig.bg} ${statusConfig.text}`}>
-                        {statusConfig.label}
-                      </span>
-                    </div>
-                  </div>
+                  {t.label} ({t.list.length})
+                </button>
+              ))}
+            </div>
 
-                  <div className="flex gap-2 mt-2">
-                    <button
-                      onClick={() => handleViewOrder(order._id)}
-                      className="flex-1 bg-[#262626] text-white py-2 rounded-lg text-sm font-medium hover:bg-[#2f2f2f] transition flex items-center justify-center gap-1"
-                    >
-                      <FaEye size={14} />
-                      View Details
-                    </button>
-                    
-                    {/* Bill Section - Shows when order is ready */}
-                    {order.orderStatus === "Ready" && (
-                      <button
-                        onClick={() => handleProcessBill(order._id)}
-                        className="flex-1 bg-green-600 text-white py-2 rounded-lg text-sm font-medium hover:bg-green-700 transition flex items-center justify-center gap-1"
-                      >
-                        <FaMoneyBillWave size={14} />
-                        Process Bill
-                      </button>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
-
-      {/* Recent Completed Orders */}
-      {completedOrders.length > 0 && (
-        <div className="px-4 mt-6 mb-6">
-          <h2 className="text-white font-semibold text-lg mb-3 flex items-center gap-2">
-            <FaCheckCircle className="text-green-400" /> Completed Orders
-          </h2>
-          <div className="space-y-2">
-            {completedOrders.slice(0, 5).map((order) => (
-              <div key={order._id} className="bg-[#1E1E1E] rounded-xl p-3 border border-gray-800">
-                <div className="flex justify-between items-center">
-                  <div>
-                    <p className="text-white text-sm font-medium">
-                      #{order._id.slice(-6)} • Table {order.table?.tableNo}
-                    </p>
-                    <p className="text-gray-500 text-xs">{order.customerDetails?.name}</p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-green-400 text-xs">✓ Completed</span>
-                    <p className="text-yellow-400 text-sm font-semibold">
-                      ₹{order.bills?.totalWithTax?.toFixed(2)}
-                    </p>
-                  </div>
-                </div>
+            {ordersLoading ? (
+              <p className="text-gray-500 text-sm py-10 text-center">Loading orders…</p>
+            ) : active.list.length === 0 ? (
+              <div className="text-center py-12 border border-dashed border-gray-700 rounded-xl">
+                <p className="text-gray-300 font-medium">{active.empty[0]}</p>
+                <p className="text-gray-500 text-sm mt-1">{active.empty[1]}</p>
               </div>
-            ))}
+            ) : (
+              <div className="space-y-3">
+                {active.list.slice(0, tab === "done" ? 10 : undefined).map((order) => (
+                  <OrderRow key={order._id} order={order} now={now} onOpen={openOrder} />
+                ))}
+              </div>
+            )}
+
+            <div className="mt-5 text-center">
+              <span
+                role="button"
+                tabIndex={0}
+                onClick={() => navigate("/orders")}
+                onKeyDown={(e) => e.key === "Enter" && navigate("/orders")}
+                className="text-sm text-yellow-400 hover:text-yellow-300 cursor-pointer"
+              >
+                See all orders →
+              </span>
+            </div>
+          </div>
+
+          {/* Tables */}
+          <div className="bg-[#1E1E1E] rounded-xl border border-gray-800 p-4 sm:p-6 h-fit">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-white font-semibold">Tables</h2>
+              <div className="flex items-center gap-3 text-xs text-gray-400">
+                <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-green-500" /> Free</span>
+                <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-orange-400" /> In use</span>
+              </div>
+            </div>
+
+            {tables.length === 0 ? (
+              <p className="text-gray-500 text-sm py-6 text-center">
+                No tables yet. Ask an admin to add them.
+              </p>
+            ) : (
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 gap-3">
+                {tables.map((table) => (
+                  <TableTile
+                    key={table._id}
+                    table={table}
+                    onOpenOrder={openOrder}
+                    onOpenTables={() => navigate("/tables")}
+                  />
+                ))}
+              </div>
+            )}
+            <p className="text-gray-500 text-xs mt-4">
+              Tap a free table to start an order, or a busy one to open its bill.
+            </p>
           </div>
         </div>
-      )}
+      </div>
 
       <BottomNav />
     </div>

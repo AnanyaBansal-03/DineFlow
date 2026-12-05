@@ -11,7 +11,7 @@ const {
   updatePaymentMethod, // Add this
 } = require("../controllers/orderController");
 
-const { isVerifiedUser } = require("../middlewares/tokenVerification");
+const { requireActive, requireRole } = require("../middlewares/tokenVerification");
 
 const router = express.Router();
 
@@ -21,30 +21,31 @@ const router = express.Router();
 
 router
   .route("/")
-  .post(isVerifiedUser, addOrder)
-  .get(isVerifiedUser, getOrders);
+  .post(requireRole("Admin", "Waiter"), addOrder)
+  .get(requireActive, getOrders);
 
 router
   .route("/:id")
-  .get(isVerifiedUser, getOrderById)
-  .put(isVerifiedUser, updateOrder)
-  .delete(isVerifiedUser, deleteOrder);
+  .get(requireActive, getOrderById)
+  // Kitchen can change the order status only (checked inside updateOrder)
+  .put(requireActive, updateOrder)
+  .delete(requireRole("Admin"), deleteOrder);
 
 // ============================
 // Item Management Routes
 // ============================
 
 // Add item (increase if exists)
-router.post("/:id/add-item", isVerifiedUser, addItemToOrder);
+router.post("/:id/add-item", requireRole("Admin", "Waiter"), addItemToOrder);
 
 // Decrease item quantity
-router.put("/:id/decrease-item", isVerifiedUser, decreaseItemQuantity);
+router.put("/:id/decrease-item", requireRole("Admin", "Waiter"), decreaseItemQuantity);
 
 // ============================
 // 💳 PAYMENT ROUTE (Simplified)
 // ============================
 
 // Update payment method
-router.put("/:id/payment-method", isVerifiedUser, updatePaymentMethod);
+router.put("/:id/payment-method", requireRole("Admin", "Waiter"), updatePaymentMethod);
 
 module.exports = router;

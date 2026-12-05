@@ -36,6 +36,8 @@ const Tables = () => {
 
   /* ---------------- FETCH TABLES ---------------- */
 
+  const userRole = useSelector((state) => state.user.role);
+
   const { data, isLoading } = useQuery({
     queryKey: ["tables"],
     queryFn: getTables,
@@ -181,13 +183,15 @@ const Tables = () => {
 
           {/* Right side */}
           <div className="flex items-center gap-4">
-            <button
-              onClick={() => setShowModal(true)}
-              className="bg-green-600 hover:bg-green-700 text-black px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 transition"
-            >
-              <FaPlus size={14} />
-              <span>Add Table</span>
-            </button>
+            {userRole === "Admin" && (
+              <button
+                onClick={() => setShowModal(true)}
+                className="bg-green-600 hover:bg-green-700 text-black px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 transition"
+              >
+                <FaPlus size={14} />
+                <span>Add Table</span>
+              </button>
+            )}
 
             <div className="flex items-center gap-4">
               <button
@@ -233,10 +237,10 @@ const Tables = () => {
                 <p className="text-gray-500 text-lg">No tables found</p>
                 <p className="text-gray-600 text-sm mt-2">
                   {statusFilter === "all" 
-                    ? "There are no tables yet. Click 'Add Table' to create one." 
+                    ? (userRole === "Admin" ? "There are no tables yet. Click 'Add Table' to create one." : "There are no tables yet. Please ask an admin to add them.") 
                     : `No booked tables available`}
                 </p>
-                {statusFilter === "all" && (
+                {statusFilter === "all" && userRole === "Admin" && (
                   <button
                     onClick={() => setShowModal(true)}
                     className="mt-4 bg-yellow-400 text-black px-6 py-2 rounded-lg text-sm font-medium hover:bg-yellow-300 transition"

@@ -16,6 +16,24 @@ export const logout = () =>
   axiosWrapper.post("/api/user/logout");
 
 // =======================
+// STAFF (Admin only)
+// =======================
+export const getStaff = () =>
+  axiosWrapper.get("/api/staff");
+
+export const approveStaff = (id, role) =>
+  axiosWrapper.put(`/api/staff/${id}/approve`, { role });
+
+export const rejectStaff = (id) =>
+  axiosWrapper.delete(`/api/staff/${id}`);
+
+export const changeStaffRole = (id, role) =>
+  axiosWrapper.put(`/api/staff/${id}/role`, { role });
+
+export const changeStaffStatus = (id, status) =>
+  axiosWrapper.put(`/api/staff/${id}/status`, { status });
+
+// =======================
 // TABLES
 // =======================
 export const addTable = (data) =>

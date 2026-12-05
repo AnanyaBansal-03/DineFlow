@@ -7,24 +7,32 @@ const emptyUser = {
     email : "",
     phone: "",
     role: "",
+    requestedRole: "",
+    status: "",
     isAuth: false
 }
 
-// Start as logged in if a session was saved on this browser
+// Start as logged in if a session was saved on this browser.
+// Sessions saved before approvals existed have no status and count as Active.
 const savedUser = loadUser();
-const initialState = savedUser ? { ...emptyUser, ...savedUser, isAuth: true } : emptyUser;
+const initialState = savedUser
+    ? { ...emptyUser, status: "Active", ...savedUser, role: savedUser.role || "", isAuth: true }
+    : emptyUser;
 
 const userSlice = createSlice({
     name: "user",
     initialState,
     reducers: {
         setUser: (state, action) => {
-            const { _id, name, phone, email, role  } = action.payload;
+            const { _id, name, phone, email, role, status, requestedRole } = action.payload;
             state._id = _id;
             state.name = name;
             state.phone = phone;
             state.email = email;
-            state.role = role;
+            state.role = role || "";
+            state.requestedRole = requestedRole || "";
+            // Accounts from before approvals existed have no status: they are Active
+            state.status = status || "Active";
             state.isAuth = true;
         },
 
@@ -34,6 +42,8 @@ const userSlice = createSlice({
             state.name = "";
             state.phone = "";
             state.role = "";
+            state.requestedRole = "";
+            state.status = "";
             state.isAuth = false;
         }
     }

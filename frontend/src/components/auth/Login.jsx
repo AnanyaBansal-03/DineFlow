@@ -31,32 +31,29 @@ const Login = () => {
   const loginMutation = useMutation({
     mutationFn: (reqData) => login(reqData),
     onSuccess: (res) => {
-      console.log("Full response:", res.data);
-      
       // ✅ Get data from the correct location
       const userData = res.data.data;
       const token = res.data.token; // Token should be in res.data.token
-      
-      console.log("User data:", userData);
-      console.log("Token:", token);
       
       // ✅ Save token to localStorage
       if (token) {
         saveToken(token);
         saveUser(userData);
-        console.log("Token saved to localStorage");
       } else {
         console.warn("No token received from server!");
       }
       
       dispatch(setUser(userData));
-      enqueueSnackbar(`Welcome ${userData.name}! 🎉`, { variant: "success" });
+      if (userData.status === "Pending") {
+        enqueueSnackbar("Your account is waiting for admin approval.", { variant: "info" });
+      } else {
+        enqueueSnackbar(`Welcome ${userData.name}! 🎉`, { variant: "success" });
+      }
       
       // Role-based redirect
-      navigate(getHomeRoute(userData.role));
+      navigate(getHomeRoute(userData.role, userData.status));
     },
     onError: (error) => {
-      console.error("Login error:", error.response?.data);
       const message = error.response?.data?.message || "Login failed";
       enqueueSnackbar(message, { variant: "error" });
     },

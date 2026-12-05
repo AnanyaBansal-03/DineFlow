@@ -8,12 +8,17 @@ const config = require("../config/config");
 
 const register = async (req, res, next) => {
     try {
-        console.log("REGISTER BODY:", req.body);
+        const { name, phone, email, password } = req.body;
+        // The form sends the role the person wants. It is only a request:
+        // the account stays Pending until an Admin approves it.
+        const requestedRole = req.body.requestedRole ?? req.body.role;
 
-        const { name, phone, email, password, role } = req.body;
-
-        if (!name || !phone || !email || !password || !role) {
+        if (!name || !phone || !email || !password || !requestedRole) {
             return next(createHttpError(400, "All fields are required!"));
+        }
+
+        if (!["Waiter", "Kitchen"].includes(requestedRole)) {
+            return next(createHttpError(400, "Please choose Waiter or Kitchen."));
         }
 
         const isUserPresent = await User.findOne({ email });
@@ -22,12 +27,15 @@ const register = async (req, res, next) => {
             return next(createHttpError(400, "User already exists with this email!"));
         }
 
+        // role and status are set here on the server, never taken from the request
         const newUser = new User({
             name,
             phone,
             email,
             password,
-            role
+            requestedRole,
+            role: null,
+            status: "Pending",
         });
 
         await newUser.save();
@@ -37,12 +45,11 @@ const register = async (req, res, next) => {
 
         res.status(201).json({
             success: true,
-            message: "New user created successfully!",
+            message: "Account created! An admin needs to approve it before you can start.",
             data: userResponse
         });
 
     } catch (error) {
-        console.log("REGISTER ERROR:", error);
         if (error.name === "ValidationError") {
             const messages = Object.values(error.errors)
                 .map(err => err.message)
@@ -75,6 +82,14 @@ const login = async (req, res, next) => {
             return next(createHttpError(401, "Invalid email or password"));
         }
 
+        if (user.status === "Disabled") {
+            return next(
+                createHttpError(403, "Your account has been disabled. Please contact the admin.", {
+                    code: "ACCOUNT_DISABLED",
+                })
+            );
+        }
+
         const accessToken = jwt.sign(
             { _id: user._id },
             config.accessTokenSecret,
@@ -97,11 +112,10 @@ const login = async (req, res, next) => {
             success: true,
             message: "User logged in successfully!",
             data: userResponse,
-            token: accessToken  // <-- ADD THIS LINE
+            token: accessToken
         });
 
     } catch (error) {
-        console.log("LOGIN ERROR:", error);
         next(error);
     }
 };

@@ -107,7 +107,14 @@ const Register = ({ setIsRegister }) => {
       return;
     }
 
-    registerMutation.mutate(formData);
+    if (!formData.role) {
+      enqueueSnackbar("Please choose the role you were hired for.", { variant: "warning" });
+      return;
+    }
+
+    // The role is only a request: an admin approves the account
+    const { role, ...rest } = formData;
+    registerMutation.mutate({ ...rest, requestedRole: role });
   };
 
   // Validation item component
@@ -240,11 +247,11 @@ const Register = ({ setIsRegister }) => {
         {/* ROLE */}
         <div>
           <label className="block text-gray-400 mb-2">
-            Choose your role
+            Role you were hired for
           </label>
 
           <div className="flex gap-2">
-            {["Waiter", "Kitchen", "Admin"].map((role) => (
+            {["Waiter", "Kitchen"].map((role) => (
               <button
                 key={role}
                 type="button"
@@ -259,6 +266,9 @@ const Register = ({ setIsRegister }) => {
               </button>
             ))}
           </div>
+          <p className="text-gray-500 text-xs mt-2">
+            An admin will approve your account before you can start.
+          </p>
         </div>
 
         {/* SUBMIT */}

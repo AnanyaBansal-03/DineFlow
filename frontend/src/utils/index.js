@@ -25,11 +25,19 @@ export const getAvatarName = (name) => {
   return picked.map(word => word.charAt(0)).join("").toUpperCase();
 }
 
-// The page each role lands on after logging in
-export const getHomeRoute = (role) => {
+// The page each role lands on after logging in.
+// Accounts waiting for an admin go to the waiting page.
+export const getHomeRoute = (role, status) => {
+  if (status === "Pending" || !role) return "/pending";
   if (role === "Kitchen") return "/kitchen";
   if (role === "Waiter") return "/waiter";
   return "/home";
+};
+
+// Text shown when hovering the Dashboard button
+export const getDashboardTitle = (role, status) => {
+  if (status === "Pending" || !role) return "Your account is waiting for admin approval";
+  return `Open ${role} dashboard`;
 };
 
 export const formatDate = (date) => {

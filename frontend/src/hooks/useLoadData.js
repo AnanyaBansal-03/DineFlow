@@ -3,6 +3,7 @@ import { getUserData } from "../https";
 import { useEffect, useState } from "react";
 import { removeUser, setUser } from "../redux/slices/userSlice";
 import { useNavigate, useLocation } from "react-router-dom";
+import { enqueueSnackbar } from "notistack";
 import { clearSession, getToken, loadUser, saveUser } from "../utils/session";
 
 const publicRoutes = ["/", "/landing", "/auth"];
@@ -27,13 +28,19 @@ const useLoadData = () => {
         const { data } = await getUserData();
         // The user may have logged out while this request was in flight
         if (!getToken()) return;
-        const { _id, name, email, phone, role } = data.data;
+        // Also picks up role or status changes made by an admin
         saveUser(data.data);
-        dispatch(setUser({ _id, name, email, phone, role }));
+        dispatch(setUser(data.data));
       } catch (error) {
-        if (error.response?.status === 401) {
+        const code = error.response?.data?.code;
+
+        if (error.response?.status === 401 || code === "ACCOUNT_DISABLED") {
           clearSession();
           dispatch(removeUser());
+
+          if (code === "ACCOUNT_DISABLED") {
+            enqueueSnackbar(error.response.data.message, { variant: "error" });
+          }
 
           // Only redirect if not already on a public route
           if (!publicRoutes.includes(location.pathname)) {

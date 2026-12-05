@@ -1,299 +1,261 @@
 import React, { useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { getOrders, updateOrderStatus } from "../../https";
 import { enqueueSnackbar } from "notistack";
-import { useSocket } from "../../context/SocketContext";
-import { FaClock, FaFire, FaCheckCircle, FaCircle } from "react-icons/fa";
+import { FaClock, FaFire, FaCheckCircle, FaHourglassHalf } from "react-icons/fa";
 import { MdTableRestaurant } from "react-icons/md";
+import { getOrders, updateOrderStatus } from "../../https";
+import StatCard from "../../components/shared/StatCard";
+import useNow from "../../hooks/useNow";
+import useLiveOrders from "../../hooks/useLiveOrders";
+import { formatWait, minutesSince, shortId } from "../../utils/time";
 
-// ✅ ORDER TIMER HELPER FUNCTIONS
-const getWaitingTime = (createdAt) => {
-  const minutes = Math.floor((Date.now() - new Date(createdAt)) / 60000);
-  if (minutes < 1) return 'Just now';
-  if (minutes < 60) return `${minutes} min`;
-  const hours = Math.floor(minutes / 60);
-  return `${hours}h ${minutes % 60}m`;
-};
+// Colours are set inline on buttons: the project's index.css styles every <button>.
+const LATE_AFTER = 20; // minutes
+const SLOW_AFTER = 10;
 
-const getTimerColor = (createdAt) => {
-  const minutes = Math.floor((Date.now() - new Date(createdAt)) / 60000);
-  if (minutes > 20) return 'text-red-500';
-  if (minutes > 10) return 'text-orange-400';
-  return 'text-gray-400';
-};
-
-const fmt = (iso) =>
-  new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-
-const elapsed = (iso) => {
-  const mins = Math.floor((Date.now() - new Date(iso)) / 60000);
-  if (mins < 1) return "just now";
-  return `${mins}m ago`;
-};
-
-const COLS = [
+const COLUMNS = [
   {
     key: "Pending",
-    label: "New Orders",
+    label: "New orders",
     icon: FaClock,
-    color: "text-yellow-400",
-    ringColor: "ring-yellow-400/30",
-    badgeBg: "bg-yellow-400/10 text-yellow-400",
-    btnLabel: "Start Cooking",
-    btnClass: "bg-yellow-400 hover:bg-yellow-300 text-black",
-    nextStatus: "In Progress",
-    dotColor: "bg-yellow-400",
+    tint: "bg-yellow-400/10 text-yellow-400",
+    action: "Start cooking",
+    next: "In Progress",
+    btn: { background: "#facc15", color: "#000" },
+    empty: "No new orders",
   },
   {
     key: "In Progress",
     label: "Cooking",
     icon: FaFire,
-    color: "text-orange-400",
-    ringColor: "ring-orange-400/30",
-    badgeBg: "bg-orange-400/10 text-orange-400",
-    btnLabel: "Mark Ready",
-    btnClass: "bg-green-500 hover:bg-green-400 text-black",
-    nextStatus: "Ready",
-    dotColor: "bg-orange-400",
+    tint: "bg-orange-500/10 text-orange-400",
+    action: "Mark ready",
+    next: "Ready",
+    btn: { background: "#16a34a", color: "#fff" },
+    empty: "Nothing cooking",
   },
   {
     key: "Ready",
-    label: "Ready to Serve",
+    label: "Ready for pickup",
     icon: FaCheckCircle,
-    color: "text-green-400",
-    ringColor: "ring-green-400/30",
-    badgeBg: "bg-green-400/10 text-green-400",
-    btnLabel: "Served ✓",
-    btnClass: "bg-green-500/20 text-green-400 cursor-not-allowed",
-    nextStatus: null,
-    dotColor: "bg-green-400",
+    tint: "bg-green-500/10 text-green-400",
+    action: null,
+    next: null,
+    empty: "Nothing waiting",
   },
 ];
 
+// Green when fresh, orange when slow, red when late
+const urgency = (mins) => {
+  if (mins >= LATE_AFTER) return { bar: "bg-red-500", text: "text-red-400", chip: "bg-red-500/10 text-red-400" };
+  if (mins >= SLOW_AFTER) return { bar: "bg-orange-400", text: "text-orange-400", chip: "bg-orange-500/10 text-orange-400" };
+  return { bar: "bg-green-500", text: "text-green-400", chip: "bg-green-500/10 text-green-400" };
+};
+
+const Ticket = ({ order, column, now, onAction, busy }) => {
+  const mins = minutesSince(order.createdAt, now);
+  const isReady = column.key === "Ready";
+  const tone = isReady ? urgency(0) : urgency(mins);
+  const late = !isReady && mins >= LATE_AFTER;
+
+  return (
+    <div className="bg-[#262626] rounded-xl border border-gray-700 overflow-hidden">
+      <div className={`h-1 w-full ${tone.bar}`} />
+      <div className="p-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-white font-bold text-lg leading-tight">#{shortId(order._id)}</p>
+            <p className="text-gray-400 text-sm mt-1 flex items-center gap-1.5 flex-wrap">
+              <span className="inline-flex items-center gap-1 text-white">
+                <MdTableRestaurant className="text-yellow-400" /> Table {order.table?.tableNo ?? "—"}
+              </span>
+              {order.customerDetails?.name && (
+                <>
+                  <span className="text-gray-600">·</span>
+                  <span className="truncate max-w-[110px]">{order.customerDetails.name}</span>
+                </>
+              )}
+            </p>
+          </div>
+          <span className={`text-xs font-semibold px-2.5 py-1 rounded-full flex items-center gap-1 flex-shrink-0 ${tone.chip}`}>
+            <FaClock size={10} /> {formatWait(mins)}
+            {late && <span className="ml-1">· LATE</span>}
+          </span>
+        </div>
+
+        <div className="mt-3 space-y-1.5">
+          {(order.items || []).map((item, i) => (
+            <div key={i} className="flex items-center gap-3 bg-[#1E1E1E] rounded-lg px-3 py-2">
+              <span className="text-yellow-400 font-bold text-base w-8 flex-shrink-0">×{item.quantity}</span>
+              <span className="text-gray-200 text-sm truncate">{item.name}</span>
+            </div>
+          ))}
+        </div>
+
+        {column.action ? (
+          <button
+            onClick={() => onAction(order, column.next)}
+            disabled={busy}
+            style={column.btn}
+            className="w-full mt-4 py-2.5 rounded-lg text-sm font-bold disabled:opacity-50"
+          >
+            {busy ? "Updating…" : column.action}
+          </button>
+        ) : (
+          <p className="mt-4 py-2.5 rounded-lg text-sm font-semibold text-center bg-green-500/10 text-green-400">
+            Waiting for the waiter
+          </p>
+        )}
+      </div>
+    </div>
+  );
+};
+
 const Kitchen = () => {
   const queryClient = useQueryClient();
-  const { socket } = useSocket();
+  const now = useNow();
 
   useEffect(() => {
-    if (!socket) return;
-    const refresh = () => queryClient.invalidateQueries({ queryKey: ["orders"] });
-    const onNew = (order) => {
-      enqueueSnackbar(`New order #${order._id?.slice(-4)}`, {
-        variant: "info", autoHideDuration: 3500,
-      });
-      refresh();
-    };
-    socket.on("orders_updated", refresh);
-    socket.on("new_order", onNew);
-    socket.on("order_updated", refresh);
-    return () => {
-      socket.off("orders_updated", refresh);
-      socket.off("new_order", onNew);
-      socket.off("order_updated", refresh);
-    };
-  }, [socket, queryClient]);
+    document.title = "DineFlow | Kitchen Dashboard";
+  }, []);
+
+  const { isConnected } = useLiveOrders({
+    onNewOrder: (order) =>
+      enqueueSnackbar(`New order #${shortId(order._id)}`, { variant: "info", autoHideDuration: 3500 }),
+  });
 
   const { data: resData, isLoading } = useQuery({
     queryKey: ["orders"],
     queryFn: getOrders,
     refetchOnMount: true,
-    refetchOnWindowFocus: false,
-    staleTime: 5000,
+    refetchInterval: 10000,
   });
 
   const mutation = useMutation({
-    mutationFn: ({ orderId, status }) =>
-      updateOrderStatus({ orderId, orderStatus: status }),
+    mutationFn: ({ orderId, status }) => updateOrderStatus({ orderId, orderStatus: status }),
     onSuccess: () => {
-      queryClient.invalidateQueries(["orders"]);
-      enqueueSnackbar("Status updated", { variant: "success" });
+      queryClient.invalidateQueries({ queryKey: ["orders"] });
     },
-    onError: () => enqueueSnackbar("Failed to update", { variant: "error" }),
+    onError: (error) =>
+      enqueueSnackbar(error.response?.data?.message || "Could not update the order", { variant: "error" }),
   });
 
   const orders = resData?.data?.data || [];
-  const grouped = {
-    "Pending":     orders.filter((o) => o.orderStatus === "Pending"),
-    "In Progress": orders.filter((o) => o.orderStatus === "In Progress"),
-    "Ready":       orders.filter((o) => o.orderStatus === "Ready"),
-  };
-  const totalActive = grouped["Pending"].length + grouped["In Progress"].length;
+  const oldestFirst = (a, b) => new Date(a.createdAt) - new Date(b.createdAt);
+  const grouped = Object.fromEntries(
+    COLUMNS.map((c) => [c.key, orders.filter((o) => o.orderStatus === c.key).sort(oldestFirst)])
+  );
 
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-[#0f0f0f] flex items-center justify-center">
-        <p className="text-gray-500 text-sm">Loading kitchen…</p>
-      </div>
-    );
-  }
+  const active = [...grouped["Pending"], ...grouped["In Progress"]];
+  const dishCount = (list) =>
+    list.reduce((sum, o) => sum + (o.items || []).reduce((s, i) => s + (i.quantity || 0), 0), 0);
+  const longest = active.length ? Math.max(...active.map((o) => minutesSince(o.createdAt, now))) : null;
+  const longestTone = longest === null ? "blue" : longest >= LATE_AFTER ? "red" : longest >= SLOW_AFTER ? "orange" : "green";
 
   return (
-    <div className="min-h-screen bg-[#0f0f0f] flex flex-col">
-
-      {/* Top bar */}
-      <div className="flex-shrink-0 flex items-center justify-between
-                      px-6 py-3 bg-[#141414] border-b border-[#222]">
-        <div className="flex items-center gap-2.5">
-          <span className="text-xl">👨‍🍳</span>
+    <div className="min-h-screen bg-[#121212]">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-10 w-full">
+        {/* Title row */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-8">
           <div>
-            <p className="text-white font-bold text-xl leading-tight">
-              Kitchen Display
-            </p>
-            <p className="text-gray-400 text-[15px]">Live order queue</p>
+            <h1 className="text-xl font-bold text-white">
+              <span className="text-yellow-400">Kitchen</span> Dashboard
+            </h1>
+            <p className="text-gray-400 mt-2">Cook the oldest order first. This page updates by itself.</p>
           </div>
-        </div>
-
-        <div className="flex items-center gap-4">
-          <div className="hidden sm:flex items-center gap-3">
-            {COLS.map((c) => (
-              <div key={c.key} className="flex items-center gap-1.5">
-                <span className={`w-2 h-2 rounded-full ${c.dotColor}`} />
-                <span className="text-gray-400 text-md">
-                  {grouped[c.key].length} {c.label}
-                </span>
-              </div>
-            ))}
-          </div>
-
-          {totalActive > 0 && (
-            <span className="flex items-center gap-1.5 text-xs font-semibold
-                             text-yellow-400 bg-yellow-400/10 border border-yellow-400/20
-                             px-3 py-1 rounded-full">
-              <FaCircle size={6} className="animate-pulse" />
-              {totalActive} active
-            </span>
-          )}
-        </div>
-      </div>
-
-      {/* Kanban columns */}
-      <div className="flex-1 grid grid-cols-3 gap-0 overflow-hidden">
-        {COLS.map((col, ci) => {
-          const ColIcon = col.icon;
-          const colOrders = grouped[col.key];
-
-          return (
-            <div
-              key={col.key}
-              className={`flex flex-col border-r border-[#1e1e1e] last:border-r-0
-                          ${col.key === "In Progress" ? "bg-[#111]" : "bg-[#0f0f0f]"}`}
+          <div className="flex items-center gap-3 text-sm">
+            <span
+              className={`flex items-center gap-2 px-3 py-1.5 rounded-full border ${
+                isConnected
+                  ? "text-green-400 border-green-500/30 bg-green-500/10"
+                  : "text-gray-400 border-gray-700 bg-[#1E1E1E]"
+              }`}
             >
-              {/* Column header */}
-              <div className="flex-shrink-0 flex items-center justify-between
-                              px-4 py-3 border-b border-[#1e1e1e]">
-                <div className="flex items-center gap-2">
-                  <ColIcon size={13} className={col.color} />
-                  <span className={`text-sm font-semibold ${col.color}`}>
-                    {col.label}
-                  </span>
-                </div>
-                {colOrders.length > 0 && (
-                  <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${col.badgeBg}`}>
-                    {colOrders.length}
-                  </span>
-                )}
-              </div>
+              <span className={`w-2 h-2 rounded-full ${isConnected ? "bg-green-500 animate-pulse" : "bg-gray-500"}`} />
+              {isConnected ? "Live" : "Checking every 10s"}
+            </span>
+            <span className="text-gray-300 font-medium">
+              {new Date(now).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+            </span>
+          </div>
+        </div>
 
-              {/* Cards */}
-              <div className="flex-1 overflow-y-auto p-3 space-y-3">
-                {colOrders.length === 0 ? (
-                  <div className="flex flex-col items-center justify-center
-                                  h-32 rounded-xl border border-dashed border-[#252525]">
-                    <p className="text-gray-500 text-xs">No orders here</p>
-                  </div>
-                ) : (
-                  colOrders.map((order) => (
-                    <div
-                      key={order._id}
-                      className={`bg-[#181818] rounded-xl border border-[#272727]
-                                  ring-1 ${col.ringColor}
-                                  hover:border-[#333] transition-all duration-200`}
-                    >
-                      <div className={`h-[2px] w-full rounded-t-xl ${col.dotColor}`} />
+        {/* Stats */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-8">
+          <StatCard
+            label="New orders"
+            value={grouped["Pending"].length}
+            sub={`${dishCount(grouped["Pending"])} dishes to start`}
+            icon={FaClock}
+            tone="yellow"
+            pulse={grouped["Pending"].length > 0}
+          />
+          <StatCard
+            label="Cooking"
+            value={grouped["In Progress"].length}
+            sub={`${dishCount(grouped["In Progress"])} dishes on the stove`}
+            icon={FaFire}
+            tone="orange"
+          />
+          <StatCard
+            label="Ready for pickup"
+            value={grouped["Ready"].length}
+            sub={grouped["Ready"].length ? "Waiting for waiters" : "Nothing waiting"}
+            icon={FaCheckCircle}
+            tone="green"
+          />
+          <StatCard
+            label="Longest wait"
+            value={longest === null ? "—" : formatWait(longest)}
+            sub={longest === null ? "Kitchen is clear" : longest >= LATE_AFTER ? "Running late" : "Oldest active order"}
+            icon={FaHourglassHalf}
+            tone={longestTone}
+          />
+        </div>
 
-                      <div className="p-3">
-                        {/* Order ID + time */}
-                        <div className="flex items-center justify-between mb-2">
-                          <span className="text-white font-bold text-sm">
-                            #{order._id.slice(-4).toUpperCase()}
-                          </span>
-                          <span className="text-gray-600 text-[10px]">
-                            {elapsed(order.createdAt)}
-                          </span>
-                        </div>
-
-                        {/* Table + customer */}
-                        <div className="flex items-center gap-1.5 mb-3">
-                          <MdTableRestaurant size={11} className="text-gray-600" />
-                          <span className="text-gray-500 text-xs">
-                            Table {order.table?.tableNo ?? "—"}
-                          </span>
-                          {order.customerDetails?.name && (
-                            <>
-                              <span className="text-gray-700 text-xs">·</span>
-                              <span className="text-gray-500 text-xs truncate max-w-[80px]">
-                                {order.customerDetails.name}
-                              </span>
-                            </>
-                          )}
-                        </div>
-
-                        {/* ✅ ORDER TIMER - ADDED HERE */}
-                        <div className="flex items-center gap-1 mb-2">
-                          <FaClock size={10} className="text-gray-500" />
-                          <span className={`text-[10px] font-medium ${getTimerColor(order.createdAt)}`}>
-                            ⏱️ Waiting: {getWaitingTime(order.createdAt)}
-                          </span>
-                        </div>
-
-                        {/* Items */}
-                        <div className="space-y-1 mb-3">
-                          {order.items?.map((item, i) => (
-                            <div
-                              key={i}
-                              className="flex items-center justify-between
-                                         bg-[#1f1f1f] rounded-lg px-2.5 py-1.5"
-                            >
-                              <span className="text-gray-300 text-xs truncate flex-1">
-                                {item.name}
-                              </span>
-                              <span className={`text-[11px] font-bold ml-2 ${col.color}`}>
-                                ×{item.quantity}
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-
-                        {/* Action button */}
-                        {col.nextStatus ? (
-                          <button
-                            onClick={() =>
-                              mutation.mutate({
-                                orderId: order._id,
-                                status: col.nextStatus,
-                              })
-                            }
-                            disabled={mutation.isPending}
-                            className={`w-full py-2 rounded-lg text-xs font-bold
-                                        transition-all duration-150 disabled:opacity-50
-                                        ${col.btnClass}`}
-                          >
-                            {col.btnLabel}
-                          </button>
-                        ) : (
-                          <div className={`w-full py-2 rounded-lg text-xs font-bold
-                                          text-center ${col.btnClass}`}>
-                            {col.btnLabel}
-                          </div>
-                        )}
-                      </div>
+        {/* Queue */}
+        {isLoading ? (
+          <p className="text-gray-500 text-sm py-16 text-center">Loading the queue…</p>
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            {COLUMNS.map((column) => {
+              const Icon = column.icon;
+              const list = grouped[column.key];
+              return (
+                <div key={column.key} className="bg-[#1E1E1E] rounded-xl border border-gray-800 flex flex-col">
+                  <div className="flex items-center justify-between px-4 py-3 border-b border-gray-800">
+                    <div className="flex items-center gap-2.5">
+                      <span className={`w-8 h-8 rounded-full flex items-center justify-center ${column.tint}`}>
+                        <Icon size={14} />
+                      </span>
+                      <h2 className="text-white font-semibold">{column.label}</h2>
                     </div>
-                  ))
-                )}
-              </div>
-            </div>
-          );
-        })}
+                    <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${column.tint}`}>{list.length}</span>
+                  </div>
+
+                  <div className="p-3 space-y-3 lg:max-h-[62vh] lg:overflow-y-auto">
+                    {list.length === 0 ? (
+                      <div className="flex items-center justify-center h-28 rounded-xl border border-dashed border-gray-700">
+                        <p className="text-gray-500 text-sm">{column.empty}</p>
+                      </div>
+                    ) : (
+                      list.map((order) => (
+                        <Ticket
+                          key={order._id}
+                          order={order}
+                          column={column}
+                          now={now}
+                          busy={mutation.isPending && mutation.variables?.orderId === order._id}
+                          onAction={(o, status) => mutation.mutate({ orderId: o._id, status })}
+                        />
+                      ))
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
     </div>
   );

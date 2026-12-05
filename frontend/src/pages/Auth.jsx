@@ -7,6 +7,7 @@ import logo from "../assets/images/logo.png";
 import Register from "../components/auth/Register";
 import Login from "../components/auth/Login";
 import { FaArrowLeft } from "react-icons/fa";
+import { getHomeRoute } from "../utils";
 
 const Auth = () => {
   useEffect(() => {
@@ -15,14 +16,14 @@ const Auth = () => {
 
   const navigate = useNavigate();
   const [isRegister, setIsRegister] = useState(false);
-  const { isAuth } = useSelector(state => state.user);
+  const { isAuth, role, status } = useSelector(state => state.user);
 
   // If already authenticated, redirect to home
   useEffect(() => {
     if (isAuth) {
-      navigate("/home");
+      navigate(getHomeRoute(role, status));
     }
-  }, [isAuth, navigate]);
+  }, [isAuth, role, status, navigate]);
 
   const handleBackToHome = () => {
     // FIX: Navigate to /landing instead of /

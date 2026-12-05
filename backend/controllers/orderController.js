@@ -246,6 +246,11 @@ const updateOrder = async (req, res, next) => {
     const { orderStatus, paymentStatus, paymentMethod } = req.body;
     const { id } = req.params;
 
+    // Kitchen staff can move an order along, but cannot touch payments
+    if (req.user.role === "Kitchen" && (paymentStatus || paymentMethod)) {
+      return next(createHttpError(403, "Kitchen accounts cannot change payment details."));
+    }
+
     if (!mongoose.Types.ObjectId.isValid(id)) {
       return next(createHttpError(404, "Invalid ID"));
     }

@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
-import { getAvatarName, getHomeRoute } from "../utils";
+import { getAvatarName, getHomeRoute, getDashboardTitle } from "../utils";
 
 // ── Inline styles as JS objects ──────────────────────────────────────────────
 const GOLD = "#FFC107";
@@ -97,7 +97,7 @@ function useReveal() {
 
 function Navbar({ scrolled }) {
   const navigate = useNavigate();
-  const { isAuth, name, role } = useSelector((state) => state.user);
+  const { isAuth, name, role, status } = useSelector((state) => state.user);
 
   const handleNavigation = (path) => {
     navigate(path);
@@ -146,14 +146,15 @@ function Navbar({ scrolled }) {
         <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
           <button
             type="button"
-            onClick={() => handleNavigation(getHomeRoute(role))}
+            onClick={() => handleNavigation(getHomeRoute(role, status))}
+            title={getDashboardTitle(role, status)}
             className="btn-gold"
             style={{ padding: "9px 22px", borderRadius: 8, fontSize: ".88rem", fontFamily: "inherit", cursor: "pointer" }}
           >
             Dashboard
           </button>
           <div
-            title={`Logged in as ${name} (${role})`}
+            title={`Logged in as ${name}${role ? ` (${role})` : " (waiting for approval)"}`}
             aria-label={`Logged in as ${name}`}
             style={{
               width: 40, height: 40, borderRadius: "50%", flexShrink: 0,
@@ -189,7 +190,7 @@ function Navbar({ scrolled }) {
 
 function HeroSection() {
   const navigate = useNavigate();
-  const { isAuth, role } = useSelector((state) => state.user);
+  const { isAuth, role, status } = useSelector((state) => state.user);
 
   return (
     <section style={{
@@ -249,7 +250,8 @@ function HeroSection() {
 
         <div className="fade-up-4" style={{ marginBottom: 52 }}>
           <div 
-            onClick={() => navigate(isAuth ? getHomeRoute(role) : "/auth")} 
+            onClick={() => navigate(isAuth ? getHomeRoute(role, status) : "/auth")} 
+            title={isAuth ? getDashboardTitle(role, status) : undefined}
             className="btn-gold" 
             style={{ padding: "13px 42px", borderRadius: 10, fontSize: ".95rem", textDecoration: "none", cursor: "pointer", display: "inline-block" }}
           >

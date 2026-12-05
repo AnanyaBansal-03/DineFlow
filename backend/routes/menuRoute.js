@@ -5,13 +5,14 @@ const {
   updateMenuItem, 
   deleteMenuItem 
 } = require("../controllers/menuController");
-const { isVerifiedUser } = require("../middlewares/tokenVerification");
+const { requireActive, requireRole } = require("../middlewares/tokenVerification");
 
 const router = express.Router();
 
-router.get("/", isVerifiedUser, getMenu);
-router.post("/", isVerifiedUser, addMenuItem);
-router.put("/:id", isVerifiedUser, updateMenuItem);
-router.delete("/:id", isVerifiedUser, deleteMenuItem);
+// Everyone approved can read; only Admin can change
+router.get("/", requireActive, getMenu);
+router.post("/", requireRole("Admin"), addMenuItem);
+router.put("/:id", requireRole("Admin"), updateMenuItem);
+router.delete("/:id", requireRole("Admin"), deleteMenuItem);
 
 module.exports = router;

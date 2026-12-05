@@ -5,13 +5,16 @@ import { CiCircleMore } from "react-icons/ci";
 import { BiSolidDish } from "react-icons/bi";
 import { useNavigate, useLocation } from "react-router-dom";
 import Modal from "./Modal";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
+import { getHomeRoute } from "../../utils";
 import { setCustomer } from "../../redux/slices/customerSlice";
 
 const BottomNav = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const dispatch = useDispatch();
+  const { role, status } = useSelector((state) => state.user);
+  const homeRoute = getHomeRoute(role, status);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [guestCount, setGuestCount] = useState(0);
   const [name, setName] = useState("");
@@ -52,9 +55,9 @@ const BottomNav = () => {
       <div className="fixed bottom-0 left-0 w-screen bg-[#1E1E1E] border-t border-gray-800 px-4 py-2 h-20 flex items-center justify-between">
         {/* Home Button */}
         <button
-          onClick={() => navigate("/")}
+          onClick={() => navigate(homeRoute)}
           className={`flex flex-col items-center justify-center font-medium w-16 ${
-            isActive("/") ? "text-yellow-400" : "text-gray-500 hover:text-yellow-400"
+            isActive(homeRoute) ? "text-yellow-400" : "text-gray-500 hover:text-yellow-400"
           }`}
         >
           <FaHome size={22} />

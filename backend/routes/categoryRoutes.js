@@ -5,13 +5,14 @@ const {
   updateCategory, 
   deleteCategory 
 } = require("../controllers/categoryController");
-const { isVerifiedUser } = require("../middlewares/tokenVerification");
+const { requireActive, requireRole } = require("../middlewares/tokenVerification");
 
 const router = express.Router();
 
-router.post("/", isVerifiedUser, addCategory);
-router.get("/", isVerifiedUser, getCategories);
-router.put("/:id", isVerifiedUser, updateCategory);
-router.delete("/:id", isVerifiedUser, deleteCategory);
+// Everyone approved can read; only Admin can change
+router.get("/", requireActive, getCategories);
+router.post("/", requireRole("Admin"), addCategory);
+router.put("/:id", requireRole("Admin"), updateCategory);
+router.delete("/:id", requireRole("Admin"), deleteCategory);
 
 module.exports = router;

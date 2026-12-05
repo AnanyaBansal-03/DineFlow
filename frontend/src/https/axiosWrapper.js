@@ -34,6 +34,10 @@ axiosWrapper.interceptors.response.use(
       clearSession();
       // Don't redirect immediately, let the component handle it
     }
+    // An admin disabled this account
+    if (error.response?.status === 403 && error.response?.data?.code === "ACCOUNT_DISABLED") {
+      clearSession();
+    }
     return Promise.reject(error);
   }
 );

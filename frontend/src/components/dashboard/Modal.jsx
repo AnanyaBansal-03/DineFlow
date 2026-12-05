@@ -4,7 +4,7 @@ import { IoMdClose } from "react-icons/io";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { addTable } from "../../https";
 import { enqueueSnackbar } from "notistack";
-import axios from "axios";
+import { axiosWrapper } from "../../https/axiosWrapper";
 
 const Modal = ({ isOpen, onClose, type }) => {
   const queryClient = useQueryClient();
@@ -67,9 +67,7 @@ const Modal = ({ isOpen, onClose, type }) => {
   // Add Category Mutation
   const categoryMutation = useMutation({
     mutationFn: async (data) => {
-      const response = await axios.post("https://dineflow-e802.onrender.com/api/category", data, {
-        withCredentials: true,
-      });
+      const response = await axiosWrapper.post("/api/category", data);
       return response.data;
     },
     onSuccess: () => {
@@ -88,9 +86,7 @@ const Modal = ({ isOpen, onClose, type }) => {
   // Add Dish Mutation
   const dishMutation = useMutation({
     mutationFn: async (data) => {
-      const response = await axios.post("https://dineflow-e802.onrender.com/api/menu", data, {
-        withCredentials: true,
-      });
+      const response = await axiosWrapper.post("/api/menu", data);
       return response.data;
     },
     onSuccess: () => {

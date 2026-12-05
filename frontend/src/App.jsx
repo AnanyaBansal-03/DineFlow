@@ -24,13 +24,15 @@ import OrderDetails from "./pages/OrderDetails";
 import Kitchen from "./pages/kitchen/Kitchen";
 import { SocketProvider } from "./context/SocketContext";
 import WaiterDashboard from "./pages/WaiterDashboard";
+import Pending from "./pages/Pending";
+import Staff from "./pages/Staff";
 import { NotificationProvider } from "./context/NotificationContext";
 import Notifications from "./pages/Notifications"; // ✅ ADD THIS IMPORT
 
 function Layout() {
   const isLoading = useLoadData();
   const location = useLocation();
-  const { isAuth, role } = useSelector((state) => state.user);
+  const { isAuth, role, status } = useSelector((state) => state.user);
 
   // Public routes that don't need authentication
   const publicRoutes = ["/", "/landing", "/auth"];
@@ -40,7 +42,7 @@ function Layout() {
   if (isLoading && !isPublicRoute) return <FullScreenLoader />;
 
   // Hide header on public routes
-  const hideHeader = publicRoutes.includes(location.pathname);
+  const hideHeader = publicRoutes.includes(location.pathname) || location.pathname === "/pending";
 
   return (
     <div className="min-h-screen w-full bg-[#121212] overflow-x-hidden">
@@ -56,7 +58,31 @@ function Layout() {
         {/* Auth */}
         <Route
           path="/auth"
-          element={isAuth ? <Navigate to={getHomeRoute(role)} replace /> : <Auth />}
+          element={isAuth ? <Navigate to={getHomeRoute(role, status)} replace /> : <Auth />}
+        />
+
+        {/* Waiting for an admin to approve the account */}
+        <Route
+          path="/pending"
+          element={
+            !isAuth ? (
+              <Navigate to="/auth" replace />
+            ) : status === "Pending" || !role ? (
+              <Pending />
+            ) : (
+              <Navigate to={getHomeRoute(role, status)} replace />
+            )
+          }
+        />
+
+        {/* Staff approvals (Admin only) */}
+        <Route
+          path="/staff"
+          element={
+            <ProtectedRoutes allowedRoles={["Admin"]}>
+              <Staff />
+            </ProtectedRoutes>
+          }
         />
 
         <Route
@@ -92,7 +118,7 @@ function Layout() {
         <Route
           path="/home"
           element={
-            <ProtectedRoutes allowedRoles={["Waiter", "Admin", "Kitchen"]}>
+            <ProtectedRoutes allowedRoles={["Admin"]}>
               <Home />
             </ProtectedRoutes>
           }
@@ -168,24 +194,22 @@ function Layout() {
 
 // ProtectedRoutes with role-based access control
 function ProtectedRoutes({ children, allowedRoles = [] }) {
-  const { isAuth, role } = useSelector((state) => state.user);
+  const { isAuth, role, status } = useSelector((state) => state.user);
   const location = useLocation();
 
   if (!isAuth) {
     return <Navigate to="/auth" state={{ from: location }} replace />;
   }
 
+  // Not approved yet: nothing in the app is open to them
+  if (status === "Pending" || !role) {
+    return <Navigate to="/pending" replace />;
+  }
+
   // If route has role restrictions, check if user's role is allowed
   if (allowedRoles.length > 0 && !allowedRoles.includes(role)) {
-    console.log(`❌ Access denied: ${role} cannot access ${location.pathname}`);
-    // Redirect based on role
-    if (role === "Kitchen") {
-      return <Navigate to="/kitchen" replace />;
-    } else if (role === "Waiter") {
-      return <Navigate to="/waiter" replace />;
-    } else {
-      return <Navigate to="/home" replace />;
-    }
+    // Send them to their own dashboard
+    return <Navigate to={getHomeRoute(role, status)} replace />;
   }
 
   return children;

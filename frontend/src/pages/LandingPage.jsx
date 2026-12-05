@@ -298,11 +298,19 @@ function Strip() {
       background: "rgba(255,193,7,.03)",
       borderTop: "1px solid rgba(255,193,7,.1)",
       borderBottom: "1px solid rgba(255,193,7,.1)",
-      padding: "17px 20px",
+      padding: "17px 60px",
       overflowX: "auto",
       whiteSpace: "nowrap",
     }}>
-      <div style={{ display: "inline-flex", alignItems: "center", gap: "40px" }}>
+      <div style={{
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "space-between",
+        gap: "40px",
+        maxWidth: 1200,
+        margin: "0 auto",
+        minWidth: "max-content",
+      }}>
         {items.map((item) => (
           <div key={item.label} style={{
             display: "inline-flex",
@@ -320,6 +328,8 @@ function Strip() {
     </div>
   );
 }
+
+
 
 const FEATURES = [
   { icon: "🍽", title: "Smart Table Management", desc: "Visual floor plan with real-time table status — occupied, available, or reserved. Drag-and-drop assignment for seamless service flow.", featured: true },

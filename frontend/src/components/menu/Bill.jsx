@@ -1,13 +1,12 @@
 import React, { useState, useRef, useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { getTotalPrice } from "../../redux/slices/cartSlice";
-import { addOrder } from "../../https";
+import { addOrder, completeOrderPayment } from "../../https";
 import { enqueueSnackbar } from "notistack";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { removeAllItems } from "../../redux/slices/cartSlice";
 import { removeCustomer } from "../../redux/slices/customerSlice";
 import Invoice from "../invoice/Invoice";
-import axios from "axios";
 import FakePaymentModal from "../payment/FakePaymentModal";
 
 const Bill = ({ order }) => {
@@ -45,18 +44,11 @@ const Bill = ({ order }) => {
     setIsProcessing(true);
     
     try {
-      await axios.put(
-        `https://dineflow-e802.onrender.com/api/order/${orderId}`,
-        {
-          orderStatus: "Completed",
-          paymentStatus: "Paid",
-          paymentMethod: "Online"
-        },
-        { withCredentials: true }
-      );
+      await completeOrderPayment({ orderId, paymentMethod: "Online" });
 
       queryClient.invalidateQueries({ queryKey: ["orders"] });
       queryClient.invalidateQueries({ queryKey: ["order", orderId] });
+      queryClient.invalidateQueries({ queryKey: ["tables"] });
 
       enqueueSnackbar("Payment Successful!", { variant: "success" });
 
@@ -93,18 +85,11 @@ const Bill = ({ order }) => {
         if (isMounted.current) setShowPaymentModal(true);
       } else {
         try {
-          await axios.put(
-            `https://dineflow-e802.onrender.com/api/order/${data._id}`,
-            {
-              orderStatus: "Completed",
-              paymentStatus: "Paid",
-              paymentMethod: "Cash"
-            },
-            { withCredentials: true }
-          );
+          await completeOrderPayment({ orderId: data._id, paymentMethod: "Cash" });
 
           queryClient.invalidateQueries({ queryKey: ["orders"] });
           queryClient.invalidateQueries({ queryKey: ["order", data._id] });
+          queryClient.invalidateQueries({ queryKey: ["tables"] });
 
           enqueueSnackbar("Payment Done (Cash)", { variant: "success" });
           
@@ -141,25 +126,28 @@ const Bill = ({ order }) => {
       if (paymentMethod === "Online") {
         if (isMounted.current) setShowPaymentModal(true);
       } else {
-        axios.put(
-          `https://dineflow-e802.onrender.com/api/order/${order._id}`,
-          {
-            orderStatus: "Completed",
-            paymentStatus: "Paid",
-            paymentMethod: "Cash"
-          },
-          { withCredentials: true }
-        ).then(() => {
-          queryClient.invalidateQueries({ queryKey: ["orders"] });
-          queryClient.invalidateQueries({ queryKey: ["order", order._id] });
-        });
-
-        enqueueSnackbar("Payment Done (Cash)", { variant: "success" });
-        
-        if (isMounted.current) {
-          setPaymentCompleted(true);
-          setShowInvoice(true);
-        }
+        setIsProcessing(true);
+        completeOrderPayment({ orderId: order._id, paymentMethod: "Cash" })
+          .then(() => {
+            queryClient.invalidateQueries({ queryKey: ["orders"] });
+            queryClient.invalidateQueries({ queryKey: ["order", order._id] });
+            queryClient.invalidateQueries({ queryKey: ["tables"] });
+            enqueueSnackbar("Payment Done (Cash)", { variant: "success" });
+            if (isMounted.current) {
+              setPaymentCompleted(true);
+              setShowInvoice(true);
+            }
+          })
+          .catch((error) => {
+            console.error("Cash payment update failed:", error);
+            enqueueSnackbar(
+              error?.response?.data?.message || "Payment failed! Order was not completed.",
+              { variant: "error" }
+            );
+          })
+          .finally(() => {
+            if (isMounted.current) setIsProcessing(false);
+          });
       }
       return;
     }

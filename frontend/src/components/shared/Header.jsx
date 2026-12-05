@@ -147,8 +147,8 @@ const Header = () => {
         onClick={handleLogoClick}
         className="flex items-center gap-2 cursor-pointer flex-shrink-0 hover:opacity-80 transition"
       >
-        <img src={logo} className="h-7 w-7 rounded-full" alt="DineFlow logo" />
-        <h1 className="text-lg font-bold tracking-wide hidden sm:block">
+        <img src={logo} className="h-8 w-8 rounded-full object-cover" alt="DineFlow logo" />
+        <h1 className="text-3xl font-bold hidden sm:block">
           <span className="text-yellow-400">Dine</span>
           <span className="text-white">Flow</span>
         </h1>

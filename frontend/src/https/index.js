@@ -73,6 +73,14 @@ export const getOrderById = (id) =>
 export const updateOrderStatus = ({ orderId, orderStatus }) =>
   axiosWrapper.put(`/api/order/${orderId}`, { orderStatus });
 
+// Settle a bill: marks the order Paid + Completed (this frees the table on the server)
+export const completeOrderPayment = ({ orderId, paymentMethod }) =>
+  axiosWrapper.put(`/api/order/${orderId}`, {
+    orderStatus: "Completed",
+    paymentStatus: "Paid",
+    paymentMethod,
+  });
+
 // 🔥 ADD ITEM (Increase if exists)
 export const addItemToOrder = (orderId, item) =>
   axiosWrapper.post(`/api/order/${orderId}/add-item`, { item });

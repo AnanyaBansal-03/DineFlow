@@ -335,7 +335,7 @@ const FEATURES = [
   { icon: "🍽", title: "Smart Table Management", desc: "Visual floor plan with real-time table status — occupied, available, or reserved. Drag-and-drop assignment for seamless service flow.", featured: true },
   { icon: "⚡", title: "Lightning-Fast Orders", desc: "Take, modify, and send orders to the kitchen in seconds. Built-in modifier support, special instructions, and split-bill functionality." },
   { icon: "📊", title: "Live Analytics & Reports", desc: "Track revenue, top-selling items, peak hours, and staff performance in real-time. Export custom reports in one click." },
-  { icon: "👥", title: "Staff & Role Control", desc: "Set granular permissions per role — admin, manager, cashier, or waiter. Track attendance, shifts, and performance metrics." },
+  { icon: "👥", title: "Staff & Role Control", desc: "Set granular permissions per role — admin, waiter or kitchen. Track attendance, shifts, and performance metrics." },
   { icon: "📋", title: "Dynamic Menu Management", desc: "Update your menu instantly across all devices. Add categories, variants, pricing, images, and availability schedules." },
   { icon: "💳", title: "Flexible Payments", desc: "Accept cash, card, UPI, and digital wallets. Split bills by seat or item. Built-in tax, tips, and discount support." },
 ];

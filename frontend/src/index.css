@@ -1,83 +1,82 @@
 @import "tailwindcss";
-:root {
-  font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
-  line-height: 1.5;
-  font-weight: 400;
 
-  /* One look everywhere: always the light-mode colours, whatever the laptop/browser theme is */
-  color-scheme: light;
-  color: #213547;
-  background-color: #ffffff;
-
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-html, body {
-  margin: 0;
-  padding: 0;
-  background-color: #121212;
-  overflow-x: hidden;
-}#root {
-  width: 100%;
-  min-height: 100vh;
-  overflow-x: hidden;
-}
-
-
-a {
-  font-weight: 500;
-  color: #646cff;
-  text-decoration: inherit;
-}
-a:hover {
-  color: #747bff;
-}
-
-body {
-  margin: 0;
-  min-width: 320px;
-  min-height: 100vh;
-}
-
-/* Defaults live in the base layer so Tailwind utilities (text-xl, px-3, bg-*) can override them. */
+/*
+  Base styles live in @layer base so Tailwind classes (text-lg, bg-yellow-400, p-2 ...)
+  always win over them. Before, plain `h1 { font-size: 3.2em }` and `button { ... }`
+  rules sat outside any layer and silently overrode those classes. That is why the
+  DineFlow heading and many buttons looked far too big, or white.
+*/
 @layer base {
-  h1 {
-    font-size: 1.5rem;
-    line-height: 1.25;
+  :root {
+    font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
+    line-height: 1.5;
+    font-weight: 400;
+    color-scheme: dark;
+    color: rgba(255, 255, 255, 0.87);
+    background-color: #121212;
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    background-color: #121212;
+    overflow-x: hidden;
+  }
+
+  #root {
+    width: 100%;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body {
+    margin: 0;
+    display: flex;
+    place-items: center;
+    min-width: 320px;
+    min-height: 100vh;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: inherit;
   }
 
   button {
-    border-radius: 8px;
-    border: 1px solid transparent;
-    padding: 0.5em 1em;
-    font-size: 1em;
-    font-weight: 500;
     font-family: inherit;
-    background-color: #f9f9f9;
     cursor: pointer;
-    transition: border-color 0.25s, background-color 0.2s, opacity 0.2s;
   }
-  button:hover {
-    border-color: #646cff;
-  }
-  button:focus-visible {
-    outline: 2px solid #facc15;
-    outline-offset: 2px;
-  }
+
   button:disabled {
     cursor: not-allowed;
   }
-}
 
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible {
+    outline: 2px solid #facc15;
+    outline-offset: 2px;
+  }
+
+  /* Nicer dark scrollbars */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #3a3a3a transparent;
+  }
+}
 
 /* Hide scrollbar but keep functionality */
 .hide-scrollbar {
-  -ms-overflow-style: none;  /* IE and Edge */
-  scrollbar-width: none;  /* Firefox */
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 .hide-scrollbar::-webkit-scrollbar {
-  display: none;  /* Chrome, Safari, Opera */
+  display: none;
 }

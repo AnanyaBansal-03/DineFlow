@@ -28,7 +28,7 @@ const MenuContainer = ({ selectedCategory = "all", showAddButton = false, onAddI
       : menus.find((m) => m.name === selectedCategory)?.items ?? [];
 
   return (
-    <div className="px-4 sm:px-6 py-5">
+    <div className="px-4 sm:px-8 py-5">
       {/* Section label */}
       <div className="flex items-center gap-3 mb-5">
         <div className="w-1 h-5 bg-yellow-400 rounded-full" />

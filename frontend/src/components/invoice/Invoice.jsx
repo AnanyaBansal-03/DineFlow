@@ -204,7 +204,7 @@ const Invoice = ({ orderInfo, setShowInvoice }) => {
 
           <button
             onClick={handleClose}
-            className="flex-1 bg-gray-500 hover:bg-gray-600 text-black px-4 py-2 rounded-lg text-sm font-medium transition flex items-center justify-center gap-2"
+            className="flex-1 bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition flex items-center justify-center gap-2"
           >
             <FaTimes size={14} />
             Close

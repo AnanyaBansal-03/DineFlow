@@ -259,7 +259,7 @@ const Register = ({ setIsRegister }) => {
                 className={`flex-1 py-2 rounded-lg text-sm font-medium transition ${
                   formData.role === role
                     ? "bg-yellow-400 text-black"
-                    : "bg-[#1f1f1f] text-black"
+                    : "bg-[#1f1f1f] text-gray-300"
                 }`}
               >
                 {role}

@@ -57,7 +57,7 @@ const BottomNav = () => {
         <button
           onClick={() => navigate(homeRoute)}
           className={`flex flex-col items-center justify-center font-medium w-16 ${
-            isActive(homeRoute) ? "text-yellow-400" : "text-gray-500 hover:text-yellow-400"
+            isActive(homeRoute) ? "text-yellow-400" : "text-white hover:text-yellow-400"
           }`}
         >
           <FaHome size={22} />
@@ -68,7 +68,7 @@ const BottomNav = () => {
         <button
           onClick={() => navigate("/orders")}
           className={`flex flex-col items-center justify-center font-medium w-16 ${
-            isActive("/orders") ? "text-yellow-400" : "text-gray-500 hover:text-yellow-400"
+            isActive("/orders") ? "text-yellow-400" : "text-white hover:text-yellow-400"
           }`}
         >
           <MdOutlineReorder size={22} />
@@ -90,7 +90,7 @@ const BottomNav = () => {
         <button
           onClick={() => navigate("/tables")}
           className={`flex flex-col items-center justify-center font-medium w-16 ${
-            isActive("/tables") ? "text-yellow-400" : "text-gray-500 hover:text-yellow-400"
+            isActive("/tables") ? "text-yellow-400" : "text-white hover:text-yellow-400"
           }`}
         >
           <MdTableBar size={22} />
@@ -101,7 +101,7 @@ const BottomNav = () => {
         <button
           onClick={() => navigate("/menu")}
           className={`flex flex-col items-center justify-center font-medium w-16 ${
-            isActive("/menu") ? "text-yellow-400" : "text-gray-500 hover:text-yellow-400"
+            isActive("/menu") ? "text-yellow-400" : "text-white hover:text-yellow-400"
           }`}
         >
           <CiCircleMore size={22} />

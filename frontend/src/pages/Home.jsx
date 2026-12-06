@@ -3,6 +3,7 @@ import { FaUsers } from "react-icons/fa";
 import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom"; // Add this import
 import BottomNav from "../components/shared/BottomNav";
+import StatCard from "../components/shared/StatCard";
 import { BsCashCoin } from "react-icons/bs";
 import { GrInProgress } from "react-icons/gr";
 import { BiDish } from "react-icons/bi";
@@ -85,7 +86,7 @@ const Home = () => {
   return (
     <div className="h-screen bg-[#121212] flex flex-col overflow-hidden w-full">
       <div className="flex-1 overflow-y-auto w-full">
-        <div className="px-6 py-6 w-full">
+        <div className="px-4 sm:px-6 py-6 w-full max-w-7xl mx-auto">
 
           {/* Header with Greeting and Dashboard Button */}
           <div className="flex justify-between items-center mb-6">
@@ -103,7 +104,7 @@ const Home = () => {
               <div className="flex items-center gap-3">
               <button
                 onClick={() => navigate("/staff")}
-                className="flex items-center gap-2 bg-[#262626] hover:bg-[#2f2f2f] text-black px-4 py-2 rounded-lg border border-gray-700 transition"
+                className="flex items-center gap-2 bg-[#262626] hover:bg-[#2f2f2f] text-gray-200 px-4 py-2 rounded-lg border border-gray-700 transition"
                 title="Approve and manage staff"
               >
                 <FaUsers className="text-xl text-yellow-400" />
@@ -111,7 +112,7 @@ const Home = () => {
               </button>
               <button
                 onClick={() => navigate("/dashboard")}
-                className="flex items-center gap-2 bg-[#262626] hover:bg-[#2f2f2f] text-black px-4 py-2 rounded-lg border border-gray-700 transition"
+                className="flex items-center gap-2 bg-[#262626] hover:bg-[#2f2f2f] text-gray-200 px-4 py-2 rounded-lg border border-gray-700 transition"
                 title="Go to Dashboard"
               >
                 <MdDashboard className="text-xl text-yellow-400" />
@@ -122,43 +123,10 @@ const Home = () => {
           </div>
 
           {/* Stats */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
-
-            <div className="bg-[#1E1E1E] rounded-xl p-6 border border-gray-800">
-              <div className="flex justify-between">
-                <div>
-                  <p className="text-gray-400 text-sm">Total Earnings</p>
-                  <p className="text-3xl font-bold text-white mt-2">
-                    ₹{totalEarnings.toFixed(2)}
-                  </p>
-                </div>
-                <BsCashCoin className="text-3xl text-yellow-400" />
-              </div>
-            </div>
-
-            <div className="bg-[#1E1E1E] rounded-xl p-6 border border-gray-800">
-              <div className="flex justify-between">
-                <div>
-                  <p className="text-gray-400 text-sm">In Progress</p>
-                  <p className="text-3xl font-bold text-white mt-2">
-                    {inProgressOrders}
-                  </p>
-                </div>
-                <GrInProgress className="text-3xl text-blue-400" />
-              </div>
-            </div>
-
-            <div className="bg-[#1E1E1E] rounded-xl p-6 border border-gray-800">
-              <div className="flex justify-between">
-                <div>
-                  <p className="text-gray-400 text-sm">Total Orders</p>
-                  <p className="text-3xl font-bold text-white mt-2">
-                    {totalOrders}
-                  </p>
-                </div>
-                <BiDish className="text-3xl text-purple-400" />
-              </div>
-            </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+            <StatCard label="Total Earnings" value={`₹${totalEarnings.toFixed(2)}`} sub="From completed orders" icon={BsCashCoin} tone="yellow" />
+            <StatCard label="In Progress" value={inProgressOrders} sub="Being prepared right now" icon={GrInProgress} tone="blue" />
+            <StatCard label="Total Orders" value={totalOrders} sub="All time" icon={BiDish} tone="green" />
           </div>
 
           {/* Two Column Section */}

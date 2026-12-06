@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import BottomNav from "../components/shared/BottomNav";
-import BackButton from "../components/shared/BackButton";
+import PageHeader from "../components/shared/PageHeader";
 import MenuContainer from "../components/menu/MenuContainer";
 import { menus } from "../constants";
 
@@ -16,31 +16,17 @@ const Menu = () => {
   return (
     <div className="h-screen bg-[#121212] flex flex-col overflow-hidden">
       
-      {/* Header - Fixed at top */}
-      <div className="bg-[#1E1E1E] border-b border-gray-800 px-4 sm:px-6 py-3 flex-shrink-0">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-8">
-            <BackButton />
-            <h1 className="text-xl font-bold text-white">
-              <span className="text-yellow-400">Menu</span>
-            </h1>
-          </div>
-          
-          <div className="text-gray-400 text-sm bg-[#262626] px-3 py-1.5 rounded-lg">
-            Browse our menu
-          </div>
-        </div>
-      </div>
+      <PageHeader title="Menu" subtitle="Browse our dishes by category" />
 
       {/* Category Tabs */}
-      <div className="bg-[#1A1A1A] border-b border-gray-800 px-4 sm:px-6 py-2 flex-shrink-0 overflow-x-auto">
-        <div className="flex items-center gap-2 min-w-max">
+      <div className="bg-[#1A1A1A] border-b border-gray-800 flex-shrink-0 overflow-x-auto hide-scrollbar">
+        <div className="flex items-center gap-2 min-w-max max-w-[1440px] mx-auto px-4 sm:px-8 py-2.5">
           <button
             onClick={() => setSelectedCategory("all")}
             className={`px-4 py-1.5 rounded-lg text-sm font-medium transition whitespace-nowrap ${
               selectedCategory === "all"
                 ? "bg-yellow-400 text-black"
-                : "bg-[#262626] text-black hover:bg-[#2f2f2f]"
+                : "bg-[#262626] text-gray-300 hover:bg-[#2f2f2f]"
             }`}
           >
             📋 All Items
@@ -53,7 +39,7 @@ const Menu = () => {
               className={`px-4 py-1.5 rounded-lg text-sm font-medium transition whitespace-nowrap ${
                 selectedCategory === category
                   ? "bg-yellow-400 text-black"
-                  : "bg-[#262626] text-black hover:bg-[#2f2f2f]"
+                  : "bg-[#262626] text-gray-300 hover:bg-[#2f2f2f]"
               }`}
             >
               {category === "Starters" && "🍲 "}
@@ -69,7 +55,7 @@ const Menu = () => {
 
       {/* Main Content - Added bottom padding to prevent BottomNav overlap */}
       <div className="flex-1 overflow-y-auto">
-        <div className="pb-32">
+        <div className="pb-32 max-w-[1440px] mx-auto w-full">
           <MenuContainer 
             selectedCategory={selectedCategory}
             showAddButton={false}

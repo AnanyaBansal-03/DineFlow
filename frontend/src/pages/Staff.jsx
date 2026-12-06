@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { enqueueSnackbar } from "notistack";
-import BackButton from "../components/shared/BackButton";
+import PageHeader from "../components/shared/PageHeader";
 import BottomNav from "../components/shared/BottomNav";
 import {
   getStaff,
@@ -35,10 +35,11 @@ const Staff = () => {
     document.title = "DineFlow | Staff";
   }, []);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
     queryKey: ["staff"],
     queryFn: getStaff,
     refetchInterval: 20000,
+    retry: 1,
   });
 
   const users = data?.data?.data || [];
@@ -91,14 +92,7 @@ const Staff = () => {
 
   return (
     <div className="min-h-screen bg-[#121212] pb-28">
-      <div className="bg-[#1E1E1E] border-b border-gray-800 px-4 sm:px-6 py-4">
-        <div className="flex items-center gap-6">
-          <BackButton />
-          <h1 className="text-md font-bold text-white">
-            <span className="text-yellow-400">Staff</span>
-          </h1>
-        </div>
-      </div>
+      <PageHeader title="Staff" subtitle="Approve new sign-ups and manage roles" />
 
       <div className="px-4 sm:px-6 py-5 max-w-4xl mx-auto">
         <div className="flex gap-3 mb-5">
@@ -110,10 +104,35 @@ const Staff = () => {
           </button>
         </div>
 
-        {isLoading && <p className="text-gray-500 text-sm">Loading...</p>}
+        {isLoading && (
+          <div className="space-y-3">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="h-20 rounded-xl bg-[#1E1E1E] border border-gray-800 animate-pulse" />
+            ))}
+          </div>
+        )}
+
+        {isError && (
+          <div className="rounded-xl border border-red-500/30 bg-red-500/5 p-5 text-center">
+            <p className="text-red-400 font-medium">Could not load the team</p>
+            <p className="text-gray-400 text-sm mt-1">
+              {error?.response?.data?.message ||
+                (error?.response?.status === 404
+                  ? "The server does not have the staff feature yet. Redeploy the backend."
+                  : "The server did not respond. If it was asleep, wait a few seconds and try again.")}
+            </p>
+            <button
+              onClick={() => refetch()}
+              style={{ background: "#facc15", color: "#000" }}
+              className="mt-4 px-5 py-2 rounded-lg text-sm font-semibold"
+            >
+              {isFetching ? "Trying…" : "Try again"}
+            </button>
+          </div>
+        )}
 
         {/* ---------- WAITING FOR APPROVAL ---------- */}
-        {tab === "pending" && !isLoading && (
+        {tab === "pending" && !isLoading && !isError && (
           <div className="space-y-3">
             {pending.length === 0 && (
               <p className="text-gray-500 text-sm py-10 text-center">
@@ -169,7 +188,7 @@ const Staff = () => {
         )}
 
         {/* ---------- TEAM ---------- */}
-        {tab === "team" && !isLoading && (
+        {tab === "team" && !isLoading && !isError && (
           <div className="space-y-3">
             {team.map((u) => {
               const isMe = u._id === me._id;

@@ -46,9 +46,9 @@ const Auth = () => {
           {/* Back to Home Button - FIXED */}
           <button
             onClick={handleBackToHome}
-            className="flex items-center gap-2 text-black hover:text-yellow-400 transition w-fit"
+            className="flex items-center gap-2 bg-black/60 hover:bg-black/80 border border-white/15 hover:border-yellow-400/60 text-white hover:text-yellow-400 px-4 py-2.5 rounded-lg text-sm font-medium transition w-fit backdrop-blur"
           >
-            <FaArrowLeft size={20} />
+            <FaArrowLeft size={14} />
             <span>Back to Home</span>
           </button>
 

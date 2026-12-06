@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import BottomNav from "../components/shared/BottomNav";
-import BackButton from "../components/shared/BackButton";
+import PageHeader from "../components/shared/PageHeader";
 import TableCard from "../components/tables/TableCard";
 import {
   useQuery,
@@ -165,55 +165,39 @@ const Tables = () => {
       return "bg-yellow-400 text-black font-semibold";
     }
     
-    return "bg-[#2a2a2a] text-black font-medium hover:bg-[#3a3a3a]";
+    return "bg-[#2a2a2a] text-gray-300 font-medium hover:bg-[#3a3a3a]";
   };
 
   return (
     <div className="h-screen bg-[#121212] flex flex-col overflow-hidden">
       
-      {/* Header */}
-      <div className="bg-[#1E1E1E] border-b border-gray-800 px-4 sm:px-6 py-4 flex-shrink-0">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-8">
-            <BackButton />
-            <h1 className="text-md font-bold text-white">
-              <span className="text-yellow-400">Tables</span>
-            </h1>
-          </div>
-
-          {/* Right side */}
-          <div className="flex items-center gap-4">
-            {userRole === "Admin" && (
-              <button
-                onClick={() => setShowModal(true)}
-                className="bg-green-600 hover:bg-green-700 text-black px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 transition"
-              >
-                <FaPlus size={14} />
-                <span>Add Table</span>
-              </button>
-            )}
-
-            <div className="flex items-center gap-4">
-              <button
-                onClick={() => setStatusFilter("all")}
-                className={`px-5 py-2 rounded-xl text-sm font-medium transition-all duration-200 ${getFilterButtonStyle("all")}`}
-              >
-                All
-              </button>
-              <button
-                onClick={() => setStatusFilter("booked")}
-                className={`px-5 py-2 rounded-xl text-sm font-medium transition-all duration-200 ${getFilterButtonStyle("booked")}`}
-              >
-                Booked
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
+      <PageHeader title="Tables" subtitle="Pick a free table to start an order">
+        {userRole === "Admin" && (
+          <button
+            onClick={() => setShowModal(true)}
+            className="bg-yellow-400 hover:bg-yellow-300 text-black px-4 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 transition whitespace-nowrap"
+          >
+            <FaPlus size={13} />
+            <span>Add Table</span>
+          </button>
+        )}
+        <button
+          onClick={() => setStatusFilter("all")}
+          className={`px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200 ${getFilterButtonStyle("all")}`}
+        >
+          All
+        </button>
+        <button
+          onClick={() => setStatusFilter("booked")}
+          className={`px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200 ${getFilterButtonStyle("booked")}`}
+        >
+          Booked
+        </button>
+      </PageHeader>
 
       {/* Tables Grid */}
       <div className="flex-1 overflow-y-auto min-h-0">
-        <div className="px-4 sm:px-6 py-6">
+        <div className="px-4 sm:px-8 py-8 max-w-[1440px] mx-auto w-full">
           {isLoading ? (
             <div className="flex items-center justify-center h-64">
               <div className="text-gray-400">Loading tables...</div>

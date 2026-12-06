@@ -75,7 +75,7 @@ const Dashboard = () => {
   const getTabButtonStyle = (tab) => {
     return activeTab === tab
       ? "bg-yellow-400 text-black font-semibold shadow-lg shadow-yellow-400/20"
-      : "bg-[#262626] text-black hover:bg-[#2f2f2f] border border-gray-700";
+      : "bg-[#262626] text-gray-300 hover:bg-[#2f2f2f] border border-gray-700";
   };
 
   // Calculate payment stats
@@ -86,7 +86,7 @@ const Dashboard = () => {
   const totalRevenue = cashRevenue + onlineRevenue;
 
   return (
-    <div className="min-h-screen bg-[#121212] text-black">
+    <div className="min-h-screen bg-[#121212]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-10 w-full">
         
         {/* Header with Back Button */}
@@ -101,12 +101,12 @@ const Dashboard = () => {
         </div>
 
         {/* Action Buttons Row */}
-        <div className="flex flex-wrap gap-3 mb-6 text-black">
+        <div className="flex flex-wrap gap-3 mb-6">
           {buttons.map(({ label, icon, action }) => (
             <button
               key={label}
               onClick={() => handleOpenModal(action)}
-              className="bg-[#1E1E1E] text-black px-5 py-3 rounded-xl text-sm font-medium flex items-center gap-2 transition-all duration-200 border border-gray-700"
+              className="bg-[#1E1E1E] text-white px-5 py-3 rounded-xl text-sm font-medium flex items-center gap-2 transition-all duration-200 border border-gray-700"
             >
               {icon}
               <span>{label}</span>
@@ -116,14 +116,14 @@ const Dashboard = () => {
         </div>
 
         {/* Tabs and Date Filter Row */}
-        <div className="flex flex-col sm:flex-row justify-between text-black items-start sm:items-center gap-4 mb-8">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
           {/* Tabs */}
-          <div className="flex gap-2 text-black overflow-x-auto pb-2 sm:pb-0 hide-scrollbar">
+          <div className="flex gap-2 overflow-x-auto pb-2 sm:pb-0 hide-scrollbar">
             {tabs.map((tab) => (
               <button
                 key={tab}
                 onClick={() => setActiveTab(tab)}
-                className={`px-5 py-3 text-black rounded-xl text-sm font-medium transition-all duration-200 outline-none focus:outline-none active:outline-none whitespace-nowrap ${getTabButtonStyle(tab)}`}
+                className={`px-5 py-3 text-white rounded-xl text-sm font-medium transition-all duration-200 outline-none focus:outline-none active:outline-none whitespace-nowrap ${getTabButtonStyle(tab)}`}
               >
                 {tab}
               </button>
@@ -134,10 +134,10 @@ const Dashboard = () => {
           <div className="relative">
             <button
               onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-              className="flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-medium bg-[#1E1E1E] text-black hover:bg-[#2A2A2A] border border-gray-700 transition-all duration-200 min-w-[160px] justify-between"
+              className="flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-medium bg-[#1E1E1E] text-gray-300 hover:bg-[#2A2A2A] border border-gray-700 transition-all duration-200 min-w-[160px] justify-between"
             >
               <span>{getSelectedLabel()}</span>
-              <FaChevronDown className={`text-black transition-transform duration-200 ${isDropdownOpen ? 'rotate-180' : ''}`} size={14} />
+              <FaChevronDown className={`text-gray-300 transition-transform duration-200 ${isDropdownOpen ? 'rotate-180' : ''}`} size={14} />
             </button>
 
             {/* Dropdown Menu */}
@@ -158,7 +158,7 @@ const Dashboard = () => {
                       className={`w-full text-left px-4 py-3 text-sm transition-colors ${
                         dateRange === option.value
                           ? "bg-yellow-400 text-black font-medium"
-                          : "text-black hover:bg-[#2A2A2A]"
+                          : "text-gray-300 hover:bg-[#2A2A2A]"
                       }`}
                     >
                       {option.label}

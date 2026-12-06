@@ -114,9 +114,11 @@ const FakePaymentModal = ({ onClose, onSuccess, amount }) => {
           </div>
           <button
             onClick={onClose}
-            className="text-blue-700 transition"
+            aria-label="Close payment"
+            title="Close"
+            className="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition"
           >
-            <FaTimes size={20} />
+            <FaTimes size={16} />
           </button>
         </div>
 

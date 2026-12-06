@@ -116,16 +116,21 @@ const OrderDetails = () => {
 
   return (
     <div className="min-h-screen bg-[#121212] flex flex-col">
-      <div className="flex flex-1">
-        {/* LEFT SIDE - MENU */}
-        <div className="w-2/3 border-r border-gray-800 overflow-y-auto p-6 pb-24">
-          <h2 className="text-xl font-semibold text-white mb-6">Menu</h2>
-          <div className="grid grid-cols-3 gap-4">
+      <div className="flex flex-col lg:flex-row flex-1">
+        {/* LEFT SIDE - MENU (the whole page scrolls once; only this side grows) */}
+        <div className="order-2 lg:order-1 lg:w-2/3 lg:border-r border-gray-800 p-4 sm:p-6 pb-28 lg:pb-24">
+          <div className="mb-5">
+            <h2 className="text-xl font-bold text-white">
+              <span className="text-yellow-400">Add</span> items
+            </h2>
+            <p className="text-gray-400 text-sm mt-0.5">Tap a dish to add it to this order</p>
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
             {menuItems.map((item) => (
               <div
                 key={item.id || item._id}
                 onClick={() => handleAddItem(item)}
-                className="bg-[#1E1E1E] p-4 rounded-xl border border-gray-800 cursor-pointer hover:bg-[#2a2a2a] transition"
+                className="bg-[#1E1E1E] p-4 rounded-xl border border-gray-800 cursor-pointer hover:border-yellow-400/40 hover:bg-[#232323] active:scale-[0.98] transition"
               >
                 <h3 className="text-white font-medium">{item.name}</h3>
                 <p className="text-gray-400 text-sm mt-1">{item.category}</p>
@@ -136,7 +141,8 @@ const OrderDetails = () => {
         </div>
 
         {/* RIGHT SIDE - ORDER DETAILS */}
-        <div className="w-1/3 bg-[#181818] p-6 pb-24 flex flex-col overflow-y-auto">
+        <div className="order-1 lg:order-2 lg:w-1/3 bg-[#181818] border-b lg:border-b-0 border-gray-800">
+        <div className="p-4 sm:p-6 pb-6 lg:pb-24 flex flex-col lg:sticky lg:top-14 lg:max-h-[calc(100vh-3.5rem)] lg:overflow-y-auto hide-scrollbar">
           <div className="mb-6">
             <h2 className="text-xl font-semibold text-white">
               Order #{order._id.slice(-6)}
@@ -151,7 +157,7 @@ const OrderDetails = () => {
           </div>
 
           {/* ITEMS */}
-          <div className="flex-1 overflow-y-auto">
+          <div className="flex-1">
             {order.items.length === 0 ? (
               <p className="text-gray-500 text-center mt-10">No items added</p>
             ) : (
@@ -166,20 +172,32 @@ const OrderDetails = () => {
                       <button
                         onClick={() => handleDecrease(item)}
                         disabled={order?.orderStatus === "Completed"}
-                        className={`px-4 py-2 rounded text-black ${
+                        className={`w-9 h-9 rounded-lg text-lg font-bold flex items-center justify-center transition ${
                           order?.orderStatus === "Completed"
-                            ? "bg-gray-600 cursor-not-allowed"
-                            : "bg-red-600"
+                            ? "bg-gray-700 text-gray-500 cursor-not-allowed"
+                            : "bg-red-500/15 text-red-400 hover:bg-red-500/25"
                         }`}
                       >
                         −
                       </button>
-                      <span className="text-white font-semibold text-lg">
+                      <span className="text-white font-semibold text-lg w-6 text-center">
                         {item.quantity}
                       </span>
+                      <button
+                        onClick={() => handleAddItem(item)}
+                        disabled={order?.orderStatus === "Completed" || addItemMutation.isPending}
+                        title="Add one more"
+                        className={`w-9 h-9 rounded-lg text-lg font-bold flex items-center justify-center transition ${
+                          order?.orderStatus === "Completed"
+                            ? "bg-gray-700 text-gray-500 cursor-not-allowed"
+                            : "bg-green-500/15 text-green-400 hover:bg-green-500/25"
+                        }`}
+                      >
+                        +
+                      </button>
                     </div>
                   </div>
-                  <p className="text-white font-semibold">
+                  <p className="text-yellow-400 font-semibold">
                     ₹{item.price * item.quantity}
                   </p>
                 </div>
@@ -196,7 +214,7 @@ const OrderDetails = () => {
                   orderStatus: "In Progress",
                 })
               }
-              className="mt-4 w-full bg-yellow-600 text-black py-2 rounded-lg"
+              className="mt-4 w-full bg-yellow-400 hover:bg-yellow-300 text-black font-semibold py-3 rounded-xl transition"
             >
               Send to Kitchen
             </button>
@@ -210,7 +228,7 @@ const OrderDetails = () => {
                   orderStatus: "Ready",
                 })
               }
-              className="mt-4 w-full bg-blue-600 text-white py-2 rounded-lg"
+              className="mt-4 w-full bg-green-600 hover:bg-green-500 text-white font-semibold py-3 rounded-xl transition"
             >
               Ready to Serve
             </button>
@@ -223,7 +241,8 @@ const OrderDetails = () => {
             </div>
           )}
 
-          {/* BILL SUMMARY */}
+          {/* BILL SUMMARY (the Bill above already shows these once the order is ready) */}
+          {!showBill && (
           <div className="border-t border-gray-800 pt-4 mt-4">
             <div className="flex justify-between text-gray-400 mb-2">
               <span>Subtotal</span>
@@ -238,6 +257,8 @@ const OrderDetails = () => {
               <span>₹{order?.bills?.totalWithTax || 0}</span>
             </div>
           </div>
+          )}
+        </div>
         </div>
       </div>
       <BottomNav />
